@@ -1629,6 +1629,8 @@ let PRODUCTS={...D_PRODS}, CHANNELS={...D_CHS};
 let DOJO_DATA=[];
 let DOJO_SZ=[];     // [yr,mo,wk,ch,brand,prod,size,qty] 도조 매출처 사이즈별 판매수량 (업로드 시 수집)   // [yr,mo,wk,ch,brand,prod,qty,s,rt] 매출처명에 '도조' 포함 로우데이터 (전 브랜드)
 let CH_ONLINE={};   // 채널명 → 'ON'|'OFF'|'WHL'
+// 홀세일 거래처(이름에 홀세일·도매 포함, 코스트코)는 업로드 파일의 온/오프 값과 무관하게 WHL로 통일 (거래처별 비중 분류와 일치)
+function _fixChOnline(){for(const c in CH_ONLINE){if(/홀세일|도매|코스트코/i.test(c))CH_ONLINE[c]='WHL';}}
 let _olTipData={ON:[],OFF:[],WHL:[]};
 let INS_DATA=[];    // 입고데이터: [bi, yr, mo, wk, prod, size, qty, cost]
 let YR_STOCK_DATA=[]; // 연도별기초재고: [bi, yr, prod, qty] — 해당 연도 1/1 기준 실제 기초재고
@@ -4457,7 +4459,7 @@ function handleFile(file){
         if(saved.history) _uploadHistory=saved.history;
         if(saved.ins) INS_DATA=saved.ins;
         if(saved.yrStock) YR_STOCK_DATA=saved.yrStock;
-        if(saved.chOnline) Object.assign(CH_ONLINE,saved.chOnline);
+        if(saved.chOnline){Object.assign(CH_ONLINE,saved.chOnline);_fixChOnline();}
         // 다음 엑셀 업로드가 이전 업로드 상태로 병합해 복원 데이터를 덮어쓰지 않도록 동기화
         _savedUploaded={top:TOP_DATA,prod:PROD_DATA,sz:SZ_DATA,chp:CHP_DATA,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA};
         const _restored={top:TOP_DATA,prod:PROD_DATA,sz:SZ_DATA,chp:CHP_DATA,dojo:DOJO_DATA,dojoSz:DOJO_SZ,inv:INV_DATA,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA,products:PRODUCTS,channels:CHANNELS,history:_uploadHistory};
@@ -4609,7 +4611,7 @@ function parseWB(wb,fname){
   Object.keys(CHANNELS).forEach(b=>{if(b!=='ALL')(CHANNELS[b]||[]).forEach(c=>{if(!chSet[b])chSet[b]=new Set();chSet[b].add(c);});});
   Object.keys(chSet).forEach(b=>{fc[b]=[...chSet[b]].sort();chSet[b].forEach(c=>ac.add(c));});
   fc.ALL=[...ac].sort();CHANNELS=fc;
-  Object.assign(CH_ONLINE, newChOnline);
+  Object.assign(CH_ONLINE, newChOnline);_fixChOnline();
   const years=[...new Set(TOP_DATA.map(r=>r[1]))].sort();
   const yrSel=document.getElementById('f-yr');
   yrSel.innerHTML='<option value="ALL">전체</option>';
@@ -7494,7 +7496,7 @@ function applyUploadedData(saved){
   if(saved.products) PRODUCTS=saved.products;
   if(saved.channels) CHANNELS=saved.channels;
   if(saved.history) _uploadHistory=saved.history;
-  if(saved.chOnline) Object.assign(CH_ONLINE, saved.chOnline);
+  if(saved.chOnline){Object.assign(CH_ONLINE, saved.chOnline);_fixChOnline();}
   if(saved.ins&&saved.ins.length) INS_DATA=saved.ins;
   if(saved.yrStock&&saved.yrStock.length) YR_STOCK_DATA=saved.yrStock;
   if(saved.dojo) DOJO_DATA=saved.dojo;if(saved.dojoSz) DOJO_SZ=saved.dojoSz;
