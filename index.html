@@ -230,6 +230,8 @@ h1,h2,h3,.chart-title,.kpi-val{letter-spacing:-0.02em}
 .dojo-card{border-top:3px solid #14b8a6 !important}
 .dojo-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
 .dojo-grid2>.chart-card,.dojo-grid2>.table-card{margin-bottom:0}
+.szq{cursor:pointer;border-bottom:1px dashed currentColor;padding-bottom:1px}
+.szq:hover{opacity:.75}
 .dojo-tbl{width:100%;border-collapse:collapse;font-size:13px}
 .dojo-tbl th{position:sticky;top:0;background:var(--card);text-align:right;font-weight:600;color:var(--steel);padding:8px 10px;border-bottom:1px solid var(--hairline);white-space:nowrap}
 .dojo-tbl th:first-child,.dojo-tbl td:first-child,.dojo-tbl td.l,.dojo-tbl th.l{text-align:left}
@@ -1625,7 +1627,8 @@ const D_CHS={"TRETORN":["29CM (트레통)","CJ몰","EQL (트레통)","GS SHOP","
 
 let TOP_DATA=[...D_TOP], PROD_DATA=[...D_PROD], SZ_DATA=[], CHP_DATA=[];  // CHP_DATA: [bi,yr,mo,wk,ch,prod,qty,s,rt] 채널×상품 실매출
 let PRODUCTS={...D_PRODS}, CHANNELS={...D_CHS};
-let DOJO_DATA=[];   // [yr,mo,wk,ch,brand,prod,qty,s,rt] 매출처명에 '도조' 포함 로우데이터 (전 브랜드)
+let DOJO_DATA=[];
+let DOJO_SZ=[];     // [yr,mo,wk,ch,brand,prod,size,qty] 도조 매출처 사이즈별 판매수량 (업로드 시 수집)   // [yr,mo,wk,ch,brand,prod,qty,s,rt] 매출처명에 '도조' 포함 로우데이터 (전 브랜드)
 let CH_ONLINE={};   // 채널명 → 'ON'|'OFF'|'WHL'
 let _olTipData={ON:[],OFF:[],WHL:[]};
 let INS_DATA=[];    // 입고데이터: [bi, yr, mo, wk, prod, size, qty, cost]
@@ -1743,6 +1746,81 @@ function showInvStockTip(event, el){
   if(top+tip.offsetHeight>window.innerHeight-10) top=rect.top-tip.offsetHeight-6;
   tip.style.top=top+'px';tip.style.left=left+'px';
 }
+// ── 수량 클릭 → 사이즈별 판매수량 팝업 ──
+// 셀: _szqCell(상품, 브랜드idx|null, 기간키, 표시텍스트) · 기간키: 'all'(조회 조건 전체) | 'wk:2026-W49' | 'yr:2026'
+// 도조: _szqCellDojo(상품, 브랜드명, 매출처|'ALL', 기간키) · 기간키: 'all' | 'dk:202649'(_dKey)
+let _szqF=null;
+function _szqCell(prod,bi,key,txt){
+  return `<span class="szq" data-szq="m" data-p="${escHtml(prod)}" data-b="${bi==null?'':bi}" data-k="${key}" title="클릭: 사이즈별 판매수량">${txt}</span>`;
+}
+function _szqCellDojo(prod,bn,ch,key,txt){
+  return `<span class="szq" data-szq="d" data-p="${escHtml(prod)}" data-b="${escHtml(bn)}" data-c="${escHtml(ch)}" data-k="${key}" title="클릭: 사이즈별 판매수량">${txt}</span>`;
+}
+function _szSortKey(sz){const m=String(sz).match(/\((\d{2,3})\)/)||String(sz).match(/(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):1e9;}
+function showSzQtyPopup(event,el){
+  event.stopPropagation();
+  const tip=document.getElementById('sz-detail-tip');if(!tip)return;
+  const prod=el.dataset.p,key=el.dataset.k||'all',kind=el.dataset.szq;
+  const agg={};let title='',note='';
+  if(kind==='d'){
+    const bn=el.dataset.b,ch=el.dataset.c||'ALL';
+    const f=_szqF||getF();
+    const yrsF=f.yrs&&f.yrs.length?f.yrs:null,mosF=f.mos&&f.mos.length?f.mos:null,wksF=f.wks&&f.wks.length?f.wks:null;
+    const dk=r=>((r[1]===1&&r[2]>=52)?r[0]-1:r[0])*100+r[2];
+    const want=key.startsWith('dk:')?+key.slice(3):null;
+    DOJO_SZ.forEach(r=>{
+      if(r[5]!==prod||r[4]!==bn)return;
+      if(ch!=='ALL'&&r[3]!==ch)return;
+      if(r[1]===12&&r[2]===1)return;
+      if(want!=null){if(dk(r)!==want)return;}
+      else if((yrsF&&!yrsF.includes(r[0]))||(mosF&&!mosF.includes(r[1]))||(wksF&&!wksF.includes(r[2])))return;
+      agg[r[6]]=(agg[r[6]]||0)+r[7];
+    });
+    title=want!=null?`${Math.floor(want/100)}년 ${want%100}주차`:'조회 기간 전체';
+    title+=' · 도조'+(ch!=='ALL'?' ('+ch+')':'');
+    if(!DOJO_SZ.length) note='도조 사이즈 데이터가 없습니다. 엑셀을 한 번 다시 업로드하면 표시됩니다.';
+  } else {
+    const bi=el.dataset.b===''?null:+el.dataset.b;
+    const f=_szqF||getF();
+    const yrsF=f.yrs&&f.yrs.length?f.yrs:null,mosF=f.mos&&f.mos.length?f.mos:null,wksF=f.wks&&f.wks.length?f.wks:null;
+    const pn=String(prod).trim().toLowerCase();
+    let wantWk=null,wantYr=null;
+    if(key.startsWith('wk:'))wantWk=key.slice(3);else if(key.startsWith('yr:'))wantYr=+key.slice(3);
+    SZ_DATA.forEach(r=>{
+      if(bi!=null&&r[0]!==bi)return;
+      if(String(r[4]).trim().toLowerCase()!==pn)return;
+      if(r[2]===12&&r[3]===1)return;
+      if(wantWk){if(`${r[1]}-W${String(r[3]).padStart(2,'0')}`!==wantWk)return;}
+      else{
+        if(wantYr!=null){if(r[1]!==wantYr)return;}else if(yrsF&&!yrsF.includes(r[1]))return;
+        if(mosF&&!mosF.includes(r[2]))return;
+        if(wksF&&!wksF.includes(r[3]))return;
+      }
+      agg[r[5]]=(agg[r[5]]||0)+r[6];
+    });
+    title=wantWk?wantWk.replace('-W','년 ')+'주차':wantYr!=null?wantYr+'년'+(mosF?' '+mosF.join('·')+'월':''):'조회 기간 전체';
+    if(f.chs&&f.chs.length) note='사이즈는 매출처 구분 없이 전체 매출처 기준입니다 (매출처별 사이즈 데이터 없음).';
+    if(!SZ_DATA.length) note='사이즈 데이터가 없습니다. 엑셀을 업로드하면 표시됩니다.';
+  }
+  const list=Object.entries(agg).filter(([,q])=>q!==0).sort((a,b)=>_szSortKey(a[0])-_szSortKey(b[0])||String(a[0]).localeCompare(String(b[0])));
+  const tot=list.reduce((t,[,q])=>t+q,0),mx=Math.max(1,...list.map(([,q])=>q));
+  tip.innerHTML=`<div style="width:min(340px,86vw)">
+    <div style="font-size:11px;font-weight:700;color:#6ee7b7;margin-bottom:4px">📐 사이즈별 판매수량</div>
+    <div style="font-size:12px;color:#fff;font-weight:600;line-height:1.4;word-break:break-word">${escHtml(prod)}</div>
+    <div style="font-size:10px;color:rgba(255,255,255,.55);margin:2px 0 8px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.12)">${escHtml(title)}</div>`
+    +(list.length?`<div style="max-height:320px;overflow:auto;display:grid;grid-template-columns:auto auto auto 1fr;gap:4px 10px;align-items:center">
+      <span style="font-size:10px;color:rgba(255,255,255,.45)">사이즈</span><span style="font-size:10px;color:rgba(255,255,255,.45);text-align:right">수량</span><span style="font-size:10px;color:rgba(255,255,255,.45);text-align:right">비중</span><span></span>
+      ${list.map(([sz,q])=>`<span style="font-size:11px;color:#fff;font-weight:600;white-space:nowrap">${escHtml(sz)}</span><span style="font-size:11px;color:#fff;font-weight:700;text-align:right">${wonNo(q)}개</span><span style="font-size:11px;color:#6ee7b7;text-align:right">${tot?(q/tot*100).toFixed(1):'0.0'}%</span><div style="height:6px;min-width:60px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden"><div style="width:${Math.max(0,Math.round(q/mx*100))}%;height:100%;background:#34d399"></div></div>`).join('')}
+    </div><div style="font-size:10px;color:rgba(255,255,255,.55);margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12)">합계 ${wonNo(tot)}개 · ${list.length}개 사이즈</div>`
+    :`<div style="font-size:11px;color:rgba(255,255,255,.5)">사이즈별 판매 데이터 없음</div>`)
+    +(note?`<div style="font-size:10px;color:#fde68a;margin-top:6px;line-height:1.5">⚠ ${escHtml(note)}</div>`:'')+'</div>';
+  tip.style.display='block';tip.style.pointerEvents='auto';
+  const tw=tip.offsetWidth||300;
+  let lx=event.clientX+12;if(lx+tw>window.innerWidth-10)lx=Math.max(4,event.clientX-tw-12);
+  let ty=event.clientY+10;if(ty+tip.offsetHeight>window.innerHeight-10)ty=Math.max(4,window.innerHeight-tip.offsetHeight-10);
+  tip.style.left=lx+'px';tip.style.top=ty+'px';
+}
+document.addEventListener('click',function(e){const el=e.target.closest&&e.target.closest('[data-szq]');if(el){e.stopImmediatePropagation();showSzQtyPopup(e,el);}});
 function hideInvStockTip(){const t=document.getElementById('sz-detail-tip');if(t){t.style.display='none';t.style.pointerEvents='none';}}
 
 // ── 막대그래프 클릭 → 현재 정보 + 상품별 판매 수량/매출 팝업 (sz-detail-tip 재사용) ──
@@ -2504,6 +2582,7 @@ function _buildChAwareProdData(f){
 function apply(){
   _lzRotate();
   const f=getF();
+  _szqF=f;
   const filtered=filterArr(TOP_DATA,f,false);       // 선택연도+전년도 모두
   const _chAwareP=_buildChAwareProdData(f);
   const filteredP=_chAwareP||filterArr(PROD_DATA,f,true);   // 선택연도+전년도 모두 (채널 필터 시 CHP_DATA로 재집계)
@@ -3476,7 +3555,7 @@ function renderTop20(filtP,filtered,filteredP,f){
             :`<td class="nr" style="background:${p.bg};color:var(--hint);font-weight:400">-</td>`;
           return `${sCell}
             <td class="nr" style="background:${p.bg};color:${p.text};font-size:11px">${dd.s?sh.toFixed(1)+'%':'-'}</td>
-            <td class="nr" style="background:${p.bg};color:${p.text};font-size:11px">${dd.q?wonNo(dd.q)+'건':'-'}</td>`;
+            <td class="nr" style="background:${p.bg};color:${p.text};font-size:11px">${dd.q?_szqCell(prod,d.bi,'wk:'+wk,wonNo(dd.q)+'건'):'-'}</td>`;
         }).join('');
         const bars=wks.map((wk,k)=>{
           const dd=wData[k],p=wPals[k];
@@ -3579,7 +3658,7 @@ function renderTop20(filtP,filtered,filteredP,f){
             :`<td class="nr" style="background:${p.bg};color:var(--hint);font-weight:400">-</td>`;
           return `${sCell}
             <td class="nr" style="background:${p.bg};color:${p.text};font-size:11px">${dd.s?sh.toFixed(1)+'%':'-'}</td>
-            <td class="nr" style="background:${p.bg};color:${p.text};font-size:11px">${dd.q?wonNo(dd.q)+'건':'-'}</td>`;
+            <td class="nr" style="background:${p.bg};color:${p.text};font-size:11px">${dd.q?_szqCell(prod,d.bi,'yr:'+yr,wonNo(dd.q)+'건'):'-'}</td>`;
         }).join('');
         const bars=yrs.map((yr,k)=>{
           const dd=yData[k],p=yPals[k];
@@ -3683,15 +3762,7 @@ function renderTop20(filtP,filtered,filteredP,f){
           <td class="nr" style="color:var(--hint)">${won(d.rt)}</td>
           <td class="nr" style="color:var(--red)">-${won(da)}</td>
           <td class="nr"><span class="disc-pill ${discClass(dr)}">${pct(dr)}</span></td>
-          <td class="nr">
-            <span class="sz-tooltip-wrap" onmouseenter="showSzTip(event,this)" onmouseleave="hideSzTip(this)">
-              ${wonNo(d.q)}건
-              <div class="sz-tooltip-box">
-                <div class="sz-title" style="font-size:11px;font-weight:700;color:#6ee7b7;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.15)">\u{1F4D0} ${prod} 사이즈별 판매수량</div>
-                ${_lz(()=>sizeGridHTML(prod,d.bi))}
-              </div>
-            </span>
-          </td>
+          <td class="nr">${_szqCell(prod,d.bi,'all',wonNo(d.q)+'건')}</td>
           <td class="nr">${(()=>{
             const stk=invStockMap[prod]??-1;
             if(stk<0)return`<span style="color:var(--hint);font-size:11px">-</span>`;
@@ -4347,7 +4418,7 @@ ${cmpYrs?`<div class="table-card">
       <td class="nr" style="color:var(--green);font-weight:700">${won(d.s)}</td>
       <td class="nr" style="color:var(--red)">-${won(d.da)}</td>
       <td class="nr"><span class="disc-pill ${discClass(d.dr)}">${pct(d.dr)}</span></td>
-      <td class="nr">${wonNo(d.q)}건</td>
+      <td class="nr">${_szqCell(d.p,null,'all',wonNo(d.q)+'건')}</td>
     </tr>`).join('')}
     </tbody>
   </table></div>
@@ -4425,7 +4496,7 @@ function handleFile(file){
         PROD_DATA=saved.prod||PROD_DATA;
         if(saved.sz) SZ_DATA=saved.sz;
         if(saved.chp) CHP_DATA=saved.chp;
-        if(saved.dojo) DOJO_DATA=saved.dojo;
+        if(saved.dojo) DOJO_DATA=saved.dojo;if(saved.dojoSz) DOJO_SZ=saved.dojoSz;
         if(saved.inv&&saved.inv.length) INV_DATA=saved.inv;
         if(saved.products) PRODUCTS=saved.products;
         if(saved.channels) CHANNELS=saved.channels;
@@ -4435,7 +4506,7 @@ function handleFile(file){
         if(saved.chOnline) Object.assign(CH_ONLINE,saved.chOnline);
         // 다음 엑셀 업로드가 이전 업로드 상태로 병합해 복원 데이터를 덮어쓰지 않도록 동기화
         _savedUploaded={top:TOP_DATA,prod:PROD_DATA,sz:SZ_DATA,chp:CHP_DATA,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA};
-        const _restored={top:TOP_DATA,prod:PROD_DATA,sz:SZ_DATA,chp:CHP_DATA,dojo:DOJO_DATA,inv:INV_DATA,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA,products:PRODUCTS,channels:CHANNELS,history:_uploadHistory};
+        const _restored={top:TOP_DATA,prod:PROD_DATA,sz:SZ_DATA,chp:CHP_DATA,dojo:DOJO_DATA,dojoSz:DOJO_SZ,inv:INV_DATA,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA,products:PRODUCTS,channels:CHANNELS,history:_uploadHistory};
         saveToIDB(_restored);
         saveToServer(_restored);
         const ts=TOP_DATA.reduce((s,r)=>s+r[6],0);
@@ -4457,7 +4528,7 @@ function handleFile(file){
 }
 function backupData(){
   if(!TOP_DATA||!TOP_DATA.length){alert('백업할 데이터가 없습니다.\n먼저 엑셀 파일을 업로드해주세요.');return;}
-  const payload={top:TOP_DATA,prod:PROD_DATA,sz:SZ_DATA,chp:CHP_DATA,dojo:DOJO_DATA,inv:INV_DATA,ins:INS_DATA,yrStock:YR_STOCK_DATA,chOnline:CH_ONLINE,products:PRODUCTS,channels:CHANNELS,history:_uploadHistory,savedAt:new Date().toISOString()};
+  const payload={top:TOP_DATA,prod:PROD_DATA,sz:SZ_DATA,chp:CHP_DATA,dojo:DOJO_DATA,dojoSz:DOJO_SZ,inv:INV_DATA,ins:INS_DATA,yrStock:YR_STOCK_DATA,chOnline:CH_ONLINE,products:PRODUCTS,channels:CHANNELS,history:_uploadHistory,savedAt:new Date().toISOString()};
   const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
@@ -4490,7 +4561,7 @@ function parseWB(wb,fname){
     if(kl.includes('온/오프')||kl.includes('온오프')||kl==='ON/OFF')cm.online=k;
   });
   if(!cm.sales){hideLoadingOverlay();showToast('❌ 매출 금액 컬럼(실매출액/판매가/금액)을 찾을 수 없습니다. 헤더: '+keys.map(k=>k.trim()).join(', '));return;}
-  const aggCh={},aggPr={},aggSz={},aggChPr={},ps={},chSet={},prodBrandMap={},aggDojo={},fileYrs=new Set();
+  const aggCh={},aggPr={},aggSz={},aggChPr={},ps={},chSet={},prodBrandMap={},aggDojo={},aggDojoSz={},fileYrs=new Set();
   const newChOnline={};
   rows.forEach(row=>{
     const brand=row[cm.brand];const bi=getBrandIdx(brand);
@@ -4517,7 +4588,7 @@ function parseWB(wb,fname){
     const qty=parseFloat(row[cm.qty])||0,sales=parseFloat(row[cm.sales])||0,retail=parseFloat(row[cm.retail])||0;
     if(sales===0)return;
     fileYrs.add(yr);
-    if(ch.includes('도조')){const bn=String(brand==null||brand===0||brand==='0'?'':brand).trim()||'미지정';const kd=yr+'|'+mo+'|'+wk+'|'+ch+'|'+bn+'|'+prod;if(!aggDojo[kd])aggDojo[kd]={yr,mo,wk,ch,bn,prod:prod&&prod!=='null'?prod:'(상품명 없음)',qty:0,s:0,rt:0};aggDojo[kd].qty+=qty;aggDojo[kd].s+=sales;aggDojo[kd].rt+=retail;}
+    if(ch.includes('도조')){const bn=String(brand==null||brand===0||brand==='0'?'':brand).trim()||'미지정';const kd=yr+'|'+mo+'|'+wk+'|'+ch+'|'+bn+'|'+prod;if(!aggDojo[kd])aggDojo[kd]={yr,mo,wk,ch,bn,prod:prod&&prod!=='null'?prod:'(상품명 없음)',qty:0,s:0,rt:0};aggDojo[kd].qty+=qty;aggDojo[kd].s+=sales;aggDojo[kd].rt+=retail;if(size&&size!=='null'&&qty){const kz=kd+'|'+size;if(!aggDojoSz[kz])aggDojoSz[kz]=[yr,mo,wk,ch,bn,aggDojo[kd].prod,size,0];aggDojoSz[kz][7]+=qty;}}
     if(bi<0)return;
     const kc=`${bi}|${yr}|${mo}|${wk}|${ch}`;
     if(!aggCh[kc])aggCh[kc]={bi,yr,mo,wk,ch,qty:0,s:0,rt:0};
@@ -4568,7 +4639,7 @@ function parseWB(wb,fname){
   });
 
   // 도조 로우데이터: 업로드 파일에 포함된 연도 전체 교체 (전 브랜드)
-  if(fileYrs.size){DOJO_DATA=DOJO_DATA.filter(r=>!fileYrs.has(r[0])).concat(Object.values(aggDojo).filter(r=>r.s!==0||r.qty!==0).map(r=>[r.yr,r.mo,r.wk,r.ch,r.bn,r.prod,Math.round(r.qty),Math.round(r.s),Math.round(r.rt)]));}
+  if(fileYrs.size){DOJO_DATA=DOJO_DATA.filter(r=>!fileYrs.has(r[0])).concat(Object.values(aggDojo).filter(r=>r.s!==0||r.qty!==0).map(r=>[r.yr,r.mo,r.wk,r.ch,r.bn,r.prod,Math.round(r.qty),Math.round(r.s),Math.round(r.rt)]));DOJO_SZ=DOJO_SZ.filter(r=>!fileYrs.has(r[0])).concat(Object.values(aggDojoSz).map(r=>(r[7]=Math.round(r[7]),r)).filter(r=>r[7]!==0));}
   // 상품·채널 목록 병합
   const fp={...PRODUCTS};
   Object.keys(ps).forEach(b=>{
@@ -4788,8 +4859,8 @@ function parseWB(wb,fname){
   const mergedSz=(_savedUploaded.sz||[]).filter(r=>!newByr.has(`${r[0]}|${r[1]}`)).concat(uploadedSz);
   const mergedChp=(_savedUploaded.chp||[]).filter(r=>!newByr.has(`${r[0]}|${r[1]}`)).concat(uploadedChp);
   _savedUploaded={top:mergedTop,prod:mergedProd,sz:mergedSz,chp:mergedChp,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA};
-  saveToIDB({top:mergedTop,prod:mergedProd,sz:mergedSz,chp:mergedChp,inv:INV_DATA,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA,dojo:DOJO_DATA,products:PRODUCTS,channels:CHANNELS,history:_uploadHistory});
-  saveToServer({top:mergedTop,prod:mergedProd,sz:mergedSz,chp:mergedChp,inv:INV_DATA,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA,dojo:DOJO_DATA,products:PRODUCTS,channels:CHANNELS,history:_uploadHistory});
+  saveToIDB({top:mergedTop,prod:mergedProd,sz:mergedSz,chp:mergedChp,inv:INV_DATA,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA,dojo:DOJO_DATA,dojoSz:DOJO_SZ,products:PRODUCTS,channels:CHANNELS,history:_uploadHistory});
+  saveToServer({top:mergedTop,prod:mergedProd,sz:mergedSz,chp:mergedChp,inv:INV_DATA,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA,dojo:DOJO_DATA,dojoSz:DOJO_SZ,products:PRODUCTS,channels:CHANNELS,history:_uploadHistory});
   hideLoadingOverlay();
   onBrandChange();reset();
   document.getElementById('content').innerHTML='<div class="empty"><div class="empty-icon">✅</div>새 데이터 로드 완료! 조회 버튼을 눌러주세요</div>';
@@ -7472,7 +7543,7 @@ function applyUploadedData(saved){
   if(saved.chOnline) Object.assign(CH_ONLINE, saved.chOnline);
   if(saved.ins&&saved.ins.length) INS_DATA=saved.ins;
   if(saved.yrStock&&saved.yrStock.length) YR_STOCK_DATA=saved.yrStock;
-  if(saved.dojo) DOJO_DATA=saved.dojo;
+  if(saved.dojo) DOJO_DATA=saved.dojo;if(saved.dojoSz) DOJO_SZ=saved.dojoSz;
 }
 function restoreFromIDB(){
   openIDB().then(db=>{
@@ -7512,7 +7583,7 @@ function resetAllData(){
       _uploadHistory=[];
       SZ_DATA=[];
       CHP_DATA=[];
-      DOJO_DATA=[];
+      DOJO_DATA=[];DOJO_SZ=[];
       _savedUploaded={top:[],prod:[],sz:[],chp:[],chOnline:{},ins:[],yrStock:[]};
       document.getElementById('status-txt').textContent='기본 데이터 로드됨';
       hideLoadingOverlay();
@@ -7691,14 +7762,14 @@ function renderDojo(f){
     const grOf=(a,b)=>a>0?{v:(b-a)/a*100,t:((b-a)>=0?'+':'')+((b-a)/a*100).toFixed(1)+'%'}:b>0?{v:1,t:'NEW'}:{v:0,t:'-'};
     const grBadge=g=>`<span style="padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;background:${g.v>0?'#dcfce7':g.v<0?'#fef2f2':'#f1f5f9'};color:${g.v>0?'#15803d':g.v<0?'#dc2626':'#64748b'}">${g.t}</span>`;
     const diffTxt=d=>d?`<span style="font-weight:600;color:${d>0?'#059669':'#dc2626'}">${d>0?'+':'-'}${n0(Math.abs(d))}원</span>`:'<span style="color:var(--stone)">-</span>';
-    const wkCells=(sv,qv,tot,c)=>`<td style="background:${c.bg};color:${c.tx};font-weight:700">${sv?n0(sv)+'원':'-'}</td><td style="background:${c.bg};color:${c.tx};font-size:11px">${sv&&tot?(sv/tot*100).toFixed(1)+'%':'-'}</td><td style="background:${c.bg};color:${c.tx};font-size:11px">${qv?n0(qv)+'건':'-'}</td>`;
+    const wkCells=(sv,qv,tot,c,r,k)=>`<td style="background:${c.bg};color:${c.tx};font-weight:700">${sv?n0(sv)+'원':'-'}</td><td style="background:${c.bg};color:${c.tx};font-size:11px">${sv&&tot?(sv/tot*100).toFixed(1)+'%':'-'}</td><td style="background:${c.bg};color:${c.tx};font-size:11px">${qv?(r?_szqCellDojo(r.p,r.n,_dojoCh,'dk:'+k,n0(qv)+'건'):n0(qv)+'건'):'-'}</td>`;
     _dojoCsvRows=[['순위','상품명','브랜드',wl(pKey)+' 실매출액',wl(pKey)+' 비중',wl(pKey)+' 수량',wl(lastKey)+' 실매출액',wl(lastKey)+' 비중',wl(lastKey)+' 수량','증감액','성장률','잔여재고']];
     const body=pRows.map((r,i)=>{
       const a=sP(r),b=sL(r),mx=Math.max(a,b)||1,g=grOf(a,b),st=inv[r.p];
       const stTxt=st===undefined?'-':st<=0?'품절':n0(st)+'개';
       _dojoCsvRows.push([i+1,r.p,r.n,a,tP?(a/tP*100).toFixed(1)+'%':'',qP(r),b,tL?(b/tL*100).toFixed(1)+'%':'',qL(r),b-a,g.t,st===undefined?'-':st<=0?'품절':st]);
       return `<tr data-dojo-prod="${esc((r.p+' '+r.n).toLowerCase())}"><td style="color:var(--stone)">${i+1}</td><td class="l wrap" style="font-weight:600">${esc(r.p)}</td><td class="l wrap">${bDot(r.n)}${esc(r.n)}</td>
-        ${wkCells(a,qP(r),tP,CP)}${wkCells(b,qL(r),tL,CL)}
+        ${wkCells(a,qP(r),tP,CP,r,pKey)}${wkCells(b,qL(r),tL,CL,r,lastKey)}
         <td>${diffTxt(b-a)}</td><td>${grBadge(g)}</td>
         <td style="${st===undefined?'color:var(--stone)':st<=0?'color:#dc2626;font-weight:700':'font-weight:600'}">${stTxt}</td>
         <td class="l"><div style="display:flex;flex-direction:column;gap:3px;min-width:110px">
@@ -7780,7 +7851,7 @@ ${chTabs}${legacyNote}
   </div>
   ${recentTbl?recentTbl:pRows.length?`<div class="table-wrap" style="margin-top:14px;max-height:720px"><table class="dojo-tbl">
     <thead><tr><th>#</th><th class="l">상품명</th><th class="l">브랜드</th>${recent?`<th>${kLabel(pKey).split(' ')[1]}</th><th>${kLabel(lastKey).split(' ')[1]}</th>`:''}<th>수량</th><th>실매출액</th><th>평균 판매가</th><th>비중</th></tr></thead>
-    <tbody>${pRows.map((r,i)=>`<tr><td style="color:var(--stone)">${i+1}</td><td class="l wrap">${esc(r.p)}</td><td class="l wrap">${bDot(r.n)}${esc(r.n)}</td>${recent?`<td style="color:var(--steel)">${r.wk[pKey]?n0(r.wk[pKey]):'-'}</td><td style="color:var(--steel)">${r.wk[lastKey]?n0(r.wk[lastKey]):'-'}</td>`:''}<td><b>${n0(r.q)}</b></td><td>${n0(r.s)}</td><td>${r.q?n0(r.s/r.q):'-'}</td><td>${pct(r.s,pTotS)}</td></tr>`).join('')}</tbody>
+    <tbody>${pRows.map((r,i)=>`<tr><td style="color:var(--stone)">${i+1}</td><td class="l wrap">${esc(r.p)}</td><td class="l wrap">${bDot(r.n)}${esc(r.n)}</td>${recent?`<td style="color:var(--steel)">${r.wk[pKey]?n0(r.wk[pKey]):'-'}</td><td style="color:var(--steel)">${r.wk[lastKey]?n0(r.wk[lastKey]):'-'}</td>`:''}<td><b>${r.q?_szqCellDojo(r.p,r.n,_dojoCh,'all',n0(r.q)):'-'}</b></td><td>${n0(r.s)}</td><td>${r.q?n0(r.s/r.q):'-'}</td><td>${pct(r.s,pTotS)}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td></td><td class="l">합계</td><td></td>${recent?'<td></td><td></td>':''}<td>${n0(pTotQ)}</td><td>${n0(pTotS)}</td><td>${pTotQ?n0(pTotS/pTotQ):'-'}</td><td>100%</td></tr></tfoot>
   </table></div>`:`<div class="empty" style="padding:24px"><div class="empty-icon">📦</div>해당 기간 판매 상품이 없습니다</div>`}
 </div>`;
@@ -11062,7 +11133,7 @@ function restoreFromServer(){
       return fetch('/api/data',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(saved=>{  // 3) 변경 시에만 전체 다운로드
         if(!_hasSaved(saved)){if(saved!==null&&hasCache)clearIDB();return;}
         applyUploadedData(saved);
-        saveToIDB({top:_savedUploaded.top,prod:_savedUploaded.prod,sz:_savedUploaded.sz,chp:_savedUploaded.chp,inv:INV_DATA,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA,dojo:DOJO_DATA,products:PRODUCTS,channels:CHANNELS,history:_uploadHistory,_v:(meta&&meta.v)||null});
+        saveToIDB({top:_savedUploaded.top,prod:_savedUploaded.prod,sz:_savedUploaded.sz,chp:_savedUploaded.chp,inv:INV_DATA,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA,dojo:DOJO_DATA,dojoSz:DOJO_SZ,products:PRODUCTS,channels:CHANNELS,history:_uploadHistory,_v:(meta&&meta.v)||null});
         _afterDataLoad();
         if(hasCache&&typeof showToast==='function')showToast('🔄 최신 데이터로 갱신되었습니다',4000);
       });
