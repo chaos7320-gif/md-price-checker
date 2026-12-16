@@ -1755,7 +1755,7 @@ function _szqCell(prod,bi,key,txt){
 function _szqCellDojo(prod,bn,ch,key,txt){
   return `<span class="szq" data-szq="d" data-p="${escHtml(prod)}" data-b="${escHtml(bn)}" data-c="${escHtml(ch)}" data-k="${key}" title="클릭: 사이즈별 판매수량">${txt}</span>`;
 }
-function _szSortKey(sz){const m=String(sz).match(/\((\d{2,3})\)/)||String(sz).match(/(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):1e9;}
+function _szSortKey(sz){const ns=(String(sz).match(/\d+(?:\.\d+)?/g)||[]).map(Number);if(!ns.length){const o=['XS','S','M','L','XL','XXL','LL'].indexOf(String(sz).toUpperCase().split('/')[0]);return o>=0?5000+o:1e9;}const mm=ns.find(n=>n>=100&&n<=330);return mm!=null?mm:ns[0];}
 // 잔여재고 클릭 → 사이즈별 잔여재고 (INV_DATA, 주간 분석 표의 잔여재고 툴팁과 같은 내용)
 function showInvSzPopup(event,el){
   event.stopPropagation();
@@ -4578,7 +4578,7 @@ function parseWB(wb,fname){
   });
 
   PROD_DATA=PROD_DATA.filter(r=>!masterByrCombos.has(`${r[0]}|${r[1]}`));
-  Object.values(aggPr).filter(r=>r.s!==0).forEach(r=>{
+  Object.values(aggPr).filter(r=>r.s!==0||Math.round(r.qty)!==0).forEach(r=>{
     PROD_DATA.push([r.bi,r.yr,r.mo,r.wk,r.prod,Math.round(r.qty),Math.round(r.s),Math.round(r.rt)]);
   });
 
@@ -4588,7 +4588,7 @@ function parseWB(wb,fname){
   });
 
   CHP_DATA=CHP_DATA.filter(r=>!masterByrCombos.has(`${r[0]}|${r[1]}`));
-  Object.values(aggChPr).filter(r=>r.s!==0).forEach(r=>{
+  Object.values(aggChPr).filter(r=>r.s!==0||Math.round(r.qty)!==0).forEach(r=>{
     CHP_DATA.push([r.bi,r.yr,r.mo,r.wk,r.ch,r.prod,Math.round(r.qty),Math.round(r.s),Math.round(r.rt)]);
   });
 
