@@ -7571,6 +7571,19 @@ function get26MonthlyTarget(brandFilter){
 let _dojoProdMode='recent';   // 'recent' = 최근 2주, 'all' = 조회 기간 전체
 const _dojoClick={};          // 차트 클릭 팝업용 집계 캐시
 function _dojoSetProdMode(m){_dojoProdMode=m;apply();}
+let _dojoCsvRows=[];
+function filterDojoRows(inp){
+  const q=(inp.value||'').trim().toLowerCase();
+  inp.closest('.table-card')?.querySelectorAll('tr[data-dojo-prod]').forEach(tr=>{tr.style.display=!q||tr.dataset.dojoProd.includes(q)?'':'none';});
+}
+function exportDojoRecentCSV(){
+  if(_dojoCsvRows.length<2){alert('내보낼 데이터가 없습니다.');return;}
+  const csv='\uFEFF'+_dojoCsvRows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='도조_최근2주_상품별매출_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
 let _dojoCh='ALL';           // 'ALL' = 통합, 그 외 = 매출처명
 function _dojoSetCh(i){_dojoCh=i<0?'ALL':(_dojoChList[i]||'ALL');apply();}
 let _dojoChList=[];
@@ -7659,12 +7672,49 @@ function renderDojo(f){
   const recent=_dojoProdMode==='recent';
   const pSrc=recent?base.filter(r=>{const k=_dKey(r);return k===lastKey||k===pKey;}):rows;
   const pAgg={};
-  pSrc.forEach(r=>{const k=r[4]+'|'+r[5];(pAgg[k]=pAgg[k]||{n:r[4],p:r[5],s:0,q:0,rt:0,wk:{}});const a=pAgg[k];a.s+=r[7];a.q+=r[6];a.rt+=r[8];const wk=r[0]*100+r[2];a.wk[wk]=(a.wk[wk]||0)+r[6];});
+  pSrc.forEach(r=>{const k=r[4]+'|'+r[5];(pAgg[k]=pAgg[k]||{n:r[4],p:r[5],s:0,q:0,rt:0,wk:{}});const a=pAgg[k];a.s+=r[7];a.q+=r[6];a.rt+=r[8];const wk=_dKey(r);a.wk[wk]=(a.wk[wk]||0)+r[6];(a.ws=a.ws||{})[wk]=(a.ws[wk]||0)+r[7];});
   const pRows=Object.values(pAgg).filter(r=>r.s!==0||r.q!==0).sort((a,b)=>b.s-a.s||b.q-a.q);
   const pTotS=pRows.reduce((a,r)=>a+r.s,0), pTotQ=pRows.reduce((a,r)=>a+r.q,0);
   const kLabel=k=>`${Math.floor(k/100)} W${k%100}`;
   const periodTxt=recent?`${kLabel(pKey)} ~ ${kLabel(lastKey)} (최근 2주)`:'상단 필터 조회 기간 전체';
   const filterNote=[bIdx>=0?BNAMES[bIdx]:'전체 브랜드',yrsF?yrsF.join('·')+'년':'전체 연도',mosF?mosF.join('·')+'월':null,wksF?'주차 필터':null].filter(Boolean).join(' · ');
+  // 최근 2주 모드: 주간 매출 분석 '전체 상품 상세'와 같은 2주 비교 표 (주차별 실매출액·비중·수량, 증감액, 성장률, 잔여재고, 비교 바)
+  let recentTbl='';
+  if(recent&&pRows.length){
+    const sP=r=>r.ws?.[pKey]||0, sL=r=>r.ws?.[lastKey]||0, qP=r=>r.wk[pKey]||0, qL=r=>r.wk[lastKey]||0;
+    pRows.sort((a,b)=>sL(b)-sL(a)||sP(b)-sP(a)||b.q-a.q);
+    const tP=pRows.reduce((a,r)=>a+sP(r),0), tL=pRows.reduce((a,r)=>a+sL(r),0);
+    const tqP=pRows.reduce((a,r)=>a+qP(r),0), tqL=pRows.reduce((a,r)=>a+qL(r),0);
+    const inv={};INV_DATA.forEach(x=>{inv[x.prod]=(inv[x.prod]||0)+x.stock;});
+    const wl=k=>Math.floor(k/100)+'년 '+(k%100)+'주차', ws=k=>(k%100)+'주차';
+    const CP={bg:'#eff6ff',hd:'#dbeafe',sub:'#bfdbfe',tx:'#1d4ed8',bar:'#2563eb'}, CL={bg:'#f0fdf4',hd:'#dcfce7',sub:'#bbf7d0',tx:'#15803d',bar:'#22c55e'};
+    const grOf=(a,b)=>a>0?{v:(b-a)/a*100,t:((b-a)>=0?'+':'')+((b-a)/a*100).toFixed(1)+'%'}:b>0?{v:1,t:'NEW'}:{v:0,t:'-'};
+    const grBadge=g=>`<span style="padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;background:${g.v>0?'#dcfce7':g.v<0?'#fef2f2':'#f1f5f9'};color:${g.v>0?'#15803d':g.v<0?'#dc2626':'#64748b'}">${g.t}</span>`;
+    const diffTxt=d=>d?`<span style="font-weight:600;color:${d>0?'#059669':'#dc2626'}">${d>0?'+':'-'}${n0(Math.abs(d))}원</span>`:'<span style="color:var(--stone)">-</span>';
+    const wkCells=(sv,qv,tot,c)=>`<td style="background:${c.bg};color:${c.tx};font-weight:700">${sv?n0(sv)+'원':'-'}</td><td style="background:${c.bg};color:${c.tx};font-size:11px">${sv&&tot?(sv/tot*100).toFixed(1)+'%':'-'}</td><td style="background:${c.bg};color:${c.tx};font-size:11px">${qv?n0(qv)+'건':'-'}</td>`;
+    _dojoCsvRows=[['순위','상품명','브랜드',wl(pKey)+' 실매출액',wl(pKey)+' 비중',wl(pKey)+' 수량',wl(lastKey)+' 실매출액',wl(lastKey)+' 비중',wl(lastKey)+' 수량','증감액','성장률','잔여재고']];
+    const body=pRows.map((r,i)=>{
+      const a=sP(r),b=sL(r),mx=Math.max(a,b)||1,g=grOf(a,b),st=inv[r.p];
+      const stTxt=st===undefined?'-':st<=0?'품절':n0(st)+'개';
+      _dojoCsvRows.push([i+1,r.p,r.n,a,tP?(a/tP*100).toFixed(1)+'%':'',qP(r),b,tL?(b/tL*100).toFixed(1)+'%':'',qL(r),b-a,g.t,st===undefined?'-':st<=0?'품절':st]);
+      return `<tr data-dojo-prod="${esc((r.p+' '+r.n).toLowerCase())}"><td style="color:var(--stone)">${i+1}</td><td class="l wrap" style="font-weight:600">${esc(r.p)}</td><td class="l wrap">${bDot(r.n)}${esc(r.n)}</td>
+        ${wkCells(a,qP(r),tP,CP)}${wkCells(b,qL(r),tL,CL)}
+        <td>${diffTxt(b-a)}</td><td>${grBadge(g)}</td>
+        <td style="${st===undefined?'color:var(--stone)':st<=0?'color:#dc2626;font-weight:700':'font-weight:600'}">${stTxt}</td>
+        <td class="l"><div style="display:flex;flex-direction:column;gap:3px;min-width:110px">
+          ${[[ws(pKey),a,CP],[ws(lastKey),b,CL]].map(([l,v,c])=>`<div style="display:flex;align-items:center;gap:4px"><span style="font-size:9px;width:34px;text-align:right;color:${c.tx};font-weight:700">${l}</span><div style="flex:1;height:5px;background:#e2e8f0;border-radius:3px;overflow:hidden"><div style="width:${Math.max(0,Math.round(v/mx*100))}%;height:100%;background:${c.bar}"></div></div></div>`).join('')}
+        </div></td></tr>`;}).join('');
+    const tg=grOf(tP,tL);
+    const th2='position:sticky;top:34px';
+    recentTbl=`<div class="table-wrap" style="margin-top:14px;max-height:720px"><table class="dojo-tbl">
+    <thead><tr><th rowspan="2" style="vertical-align:middle">#</th><th rowspan="2" class="l" style="vertical-align:middle">상품명</th><th rowspan="2" class="l" style="vertical-align:middle">브랜드</th>
+      <th colspan="3" style="text-align:center;background:${CP.hd};color:${CP.tx}">${wl(pKey)}</th><th colspan="3" style="text-align:center;background:${CL.hd};color:${CL.tx}">${wl(lastKey)}</th>
+      <th rowspan="2" style="vertical-align:middle">증감액</th><th rowspan="2" style="vertical-align:middle">성장률</th><th rowspan="2" style="vertical-align:middle">잔여재고</th><th rowspan="2" class="l" style="vertical-align:middle">비교 바</th></tr>
+      <tr>${[CP,CL].map(c=>['실매출액','비중','수량'].map(h=>`<th style="${th2};background:${c.sub};color:${c.tx}">${h}</th>`).join('')).join('')}</tr></thead>
+    <tbody>${body}</tbody>
+    <tfoot><tr><td></td><td class="l">합계</td><td></td>${wkCells(tP,tqP,tP,CP)}${wkCells(tL,tqL,tL,CL)}<td>${diffTxt(tL-tP)}</td><td>${grBadge(tg)}</td><td></td><td></td></tr></tfoot>
+  </table></div>`;
+  }
   const segBtn=(m,label)=>`<button type="button" onclick="_dojoSetProdMode('${m}')" style="border:none;cursor:pointer;font:inherit;font-size:12px;font-weight:700;padding:6px 12px;border-radius:9999px;${_dojoProdMode===m?'background:#0f766e;color:#fff':'background:transparent;color:var(--steel)'}">${label}</button>`;
 
   el.innerHTML=`
@@ -7724,11 +7774,11 @@ ${chTabs}${legacyNote}
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
     <div>
       <div class="chart-title"><span class="dojo-sec-tag">PRODUCT</span>상품별 판매 수량 · 매출</div>
-      <div class="chart-sub">${esc(periodTxt)} · 판매 상품 ${n0(pRows.length)}종 전체 · 매출순</div>
+      <div class="chart-sub">${recent?`<span style="display:inline-block;padding:3px 10px;border-radius:9999px;border:1.5px solid #93c5fd;background:#eff6ff;color:#1d4ed8;font-weight:700">${Math.floor(pKey/100)}년 ${pKey%100}주차</span> <b>vs</b> <span style="display:inline-block;padding:3px 10px;border-radius:9999px;border:1.5px solid #86efac;background:#f0fdf4;color:#15803d;font-weight:700">${Math.floor(lastKey/100)}년 ${lastKey%100}주차</span> · 판매 상품 ${n0(pRows.length)}종 · 최근 주차 실매출순 · 증감/성장률은 ${pKey%100}주차 → ${lastKey%100}주차`:`${esc(periodTxt)} · 판매 상품 ${n0(pRows.length)}종 전체 · 매출순`}</div>
     </div>
-    <div style="display:inline-flex;gap:2px;padding:3px;border-radius:9999px;background:var(--hairline)">${segBtn('recent','최근 2주')}${segBtn('all','조회 기간 전체')}</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${recent&&pRows.length?`<input type="text" oninput="filterDojoRows(this)" placeholder="🔍 상품명 검색" style="padding:6px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;width:160px;background:#fff;color:var(--text);outline:none"><button type="button" onclick="exportDojoRecentCSV()" style="padding:6px 14px;background:var(--green-light);color:var(--green);border:1.5px solid var(--green);border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap">📥 CSV</button>`:''}<div style="display:inline-flex;gap:2px;padding:3px;border-radius:9999px;background:var(--hairline)">${segBtn('recent','최근 2주')}${segBtn('all','조회 기간 전체')}</div></div>
   </div>
-  ${pRows.length?`<div class="table-wrap" style="margin-top:14px;max-height:720px"><table class="dojo-tbl">
+  ${recentTbl?recentTbl:pRows.length?`<div class="table-wrap" style="margin-top:14px;max-height:720px"><table class="dojo-tbl">
     <thead><tr><th>#</th><th class="l">상품명</th><th class="l">브랜드</th>${recent?`<th>${kLabel(pKey).split(' ')[1]}</th><th>${kLabel(lastKey).split(' ')[1]}</th>`:''}<th>수량</th><th>실매출액</th><th>평균 판매가</th><th>비중</th></tr></thead>
     <tbody>${pRows.map((r,i)=>`<tr><td style="color:var(--stone)">${i+1}</td><td class="l wrap">${esc(r.p)}</td><td class="l wrap">${bDot(r.n)}${esc(r.n)}</td>${recent?`<td style="color:var(--steel)">${r.wk[pKey]?n0(r.wk[pKey]):'-'}</td><td style="color:var(--steel)">${r.wk[lastKey]?n0(r.wk[lastKey]):'-'}</td>`:''}<td><b>${n0(r.q)}</b></td><td>${n0(r.s)}</td><td>${r.q?n0(r.s/r.q):'-'}</td><td>${pct(r.s,pTotS)}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td></td><td class="l">합계</td><td></td>${recent?'<td></td><td></td>':''}<td>${n0(pTotQ)}</td><td>${n0(pTotS)}</td><td>${pTotQ?n0(pTotS/pTotQ):'-'}</td><td>100%</td></tr></tfoot>
