@@ -1757,6 +1757,22 @@ function _szqCellDojo(prod,bn,ch,key,txt){
   return `<span class="szq" data-szq="d" data-p="${escHtml(prod)}" data-b="${escHtml(bn)}" data-c="${escHtml(ch)}" data-k="${key}" title="클릭: 사이즈별 판매수량">${txt}</span>`;
 }
 function _szSortKey(sz){const m=String(sz).match(/\((\d{2,3})\)/)||String(sz).match(/(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):1e9;}
+// 잔여재고 클릭 → 사이즈별 잔여재고 (INV_DATA, 주간 분석 표의 잔여재고 툴팁과 같은 내용)
+function showInvSzPopup(event,el){
+  event.stopPropagation();
+  const tip=document.getElementById('sz-detail-tip');if(!tip)return;
+  const prod=el.dataset.p;
+  const tot=INV_DATA.filter(r=>r.prod===prod).reduce((t,r)=>t+(r.stock||0),0);
+  tip.innerHTML=`<div style="min-width:300px;max-width:92vw">
+    <div style="font-size:11px;font-weight:700;color:#6ee7b7;margin-bottom:4px">📦 사이즈별 잔여재고</div>
+    <div style="font-size:12px;color:#fff;font-weight:600;line-height:1.4;word-break:break-word;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.12)">${escHtml(prod)} · 합계 ${wonNo(tot)}개</div>
+    ${invSizeGridHTML(prod)}</div>`;
+  tip.style.display='block';tip.style.pointerEvents='auto';
+  const tw=tip.offsetWidth||320;
+  let lx=event.clientX+12;if(lx+tw>window.innerWidth-10)lx=Math.max(4,event.clientX-tw-12);
+  let ty=event.clientY+10;if(ty+tip.offsetHeight>window.innerHeight-10)ty=Math.max(4,window.innerHeight-tip.offsetHeight-10);
+  tip.style.left=lx+'px';tip.style.top=ty+'px';
+}
 function showSzQtyPopup(event,el){
   event.stopPropagation();
   const tip=document.getElementById('sz-detail-tip');if(!tip)return;
@@ -1820,7 +1836,7 @@ function showSzQtyPopup(event,el){
   let ty=event.clientY+10;if(ty+tip.offsetHeight>window.innerHeight-10)ty=Math.max(4,window.innerHeight-tip.offsetHeight-10);
   tip.style.left=lx+'px';tip.style.top=ty+'px';
 }
-document.addEventListener('click',function(e){const el=e.target.closest&&e.target.closest('[data-szq]');if(el){e.stopImmediatePropagation();showSzQtyPopup(e,el);}});
+document.addEventListener('click',function(e){const el=e.target.closest&&e.target.closest('[data-szq]');if(el){e.stopImmediatePropagation();if(el.dataset.szq==='inv')showInvSzPopup(e,el);else showSzQtyPopup(e,el);}});
 function hideInvStockTip(){const t=document.getElementById('sz-detail-tip');if(t){t.style.display='none';t.style.pointerEvents='none';}}
 
 // ── 막대그래프 클릭 → 현재 정보 + 상품별 판매 수량/매출 팝업 (sz-detail-tip 재사용) ──
@@ -7766,7 +7782,7 @@ function renderDojo(f){
     _dojoCsvRows=[['순위','상품명','브랜드',wl(pKey)+' 실매출액',wl(pKey)+' 비중',wl(pKey)+' 수량',wl(lastKey)+' 실매출액',wl(lastKey)+' 비중',wl(lastKey)+' 수량','증감액','성장률','잔여재고']];
     const body=pRows.map((r,i)=>{
       const a=sP(r),b=sL(r),mx=Math.max(a,b)||1,g=grOf(a,b),st=inv[r.p];
-      const stTxt=st===undefined?'-':st<=0?'품절':n0(st)+'개';
+      const stTxt=st===undefined?'-':st<=0?'품절':`<span class="szq" data-szq="inv" data-p="${esc(r.p)}" title="클릭: 사이즈별 잔여재고">${n0(st)}개</span>`;
       _dojoCsvRows.push([i+1,r.p,r.n,a,tP?(a/tP*100).toFixed(1)+'%':'',qP(r),b,tL?(b/tL*100).toFixed(1)+'%':'',qL(r),b-a,g.t,st===undefined?'-':st<=0?'품절':st]);
       return `<tr data-dojo-prod="${esc((r.p+' '+r.n).toLowerCase())}"><td style="color:var(--stone)">${i+1}</td><td class="l wrap" style="font-weight:600">${esc(r.p)}</td><td class="l wrap">${bDot(r.n)}${esc(r.n)}</td>
         ${wkCells(a,qP(r),tP,CP,r,pKey)}${wkCells(b,qL(r),tL,CL,r,lastKey)}
