@@ -8238,21 +8238,53 @@ function renderDashboard1(filtered,filteredP,filteredKpi,filteredPKpi,f){
   }
 }
 
-// ── 거래처 구분(TOV / IFP / 홀세일) 매출 비중 ──
+// ── 거래처 구분(TOV / IFP / 오프라인 / 홀세일) 매출 비중 ──
 // 홀세일: 매출처명에 '홀세일'·'도매' 포함 또는 코스트코
 // IFP: 'IFP :' · 'I-' 접두어 또는 브론테
-// TOV: 그 외 전부 ('T-' 매장, 접두어 없는 온라인몰 등)
-const CORP_KEYS=['TOV','IFP','WS'];
-const CORP_LABEL={TOV:'TOV',IFP:'IFP',WS:'홀세일'};
-const CORP_COLOR={TOV:'#2563eb',IFP:'#ff5b3a',WS:'#7c3aed'};
+// 오프라인: 'T-' 접두어 매장 (홀세일 제외)
+// TOV: 그 외 전부 ('TOV :' 온라인몰, 접두어 없는 매출처 등)
+const CORP_KEYS=['TOV','IFP','OFF','WS'];
+const CORP_LABEL={TOV:'TOV',IFP:'IFP',OFF:'오프라인',WS:'홀세일'};
+const CORP_COLOR={TOV:'#2563eb',IFP:'#ff5b3a',OFF:'#16a34a',WS:'#7c3aed'};
 const _corpCache=new Map();
 function corpOf(ch){
   let v=_corpCache.get(ch);if(v)return v;
   const c=String(ch||'').trim();
   v=/홀세일|도매|코스트코/i.test(c)?'WS'
    :(/^IFP\s*:/i.test(c)||/^I-/.test(c)||/브론테/.test(c))?'IFP'
+   :/^T-/.test(c)?'OFF'
    :'TOV';
   _corpCache.set(ch,v);return v;
+}
+let _corpShareRows=[];
+// 거래처 카드 클릭 → 해당 거래처 소속 매출처(채널)별 매출·수량·비중 팝업
+function showCorpChPopup(event,key){
+  event.stopPropagation();
+  const tip=document.getElementById('sz-detail-tip');if(!tip)return;
+  const m={};let gs=0,gq=0,tot=0;
+  _corpShareRows.forEach(r=>{
+    tot+=r[6];
+    if(corpOf(r[4])!==key)return;
+    (m[r[4]]=m[r[4]]||{s:0,q:0});m[r[4]].s+=r[6];m[r[4]].q+=r[5];gs+=r[6];gq+=r[5];
+  });
+  const list=Object.entries(m).filter(([,d])=>d.s!==0||d.q!==0).sort((a,b)=>b[1].s-a[1].s);
+  const pc=(v,t)=>t?(v/t*100).toFixed(1)+'%':'0.0%';
+  const hd=t=>`<span style="font-size:10px;color:rgba(255,255,255,.45);text-align:right">${t}</span>`;
+  tip.innerHTML=`<div style="width:min(440px,86vw)">`+`<div style="font-size:12px;font-weight:700;color:${CORP_COLOR[key]};filter:brightness(1.6);margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.12)">🏢 ${CORP_LABEL[key]} · 채널별 매출</div>`
+    +`<div style="font-size:11px;color:rgba(255,255,255,.75);margin-bottom:8px;line-height:1.6">매출 <b style="color:#fff">${won(gs)}</b> · 수량 <b style="color:#fff">${wonNo(gq)}개</b><br>전체 대비 <b style="color:#fff">${pc(gs,tot)}</b> · 매출처 ${list.length}개</div>`
+    +(list.length?`<div style="max-height:320px;overflow:auto"><div style="display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:4px 12px;align-items:center">`
+      +`<span style="font-size:10px;color:rgba(255,255,255,.45)">매출처</span>${hd('매출')}${hd('수량')}${hd('비중')}`
+      +list.map(([c,d])=>`<span style="font-size:11px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(c)}">${escHtml(c)}</span>`
+        +`<span style="font-size:11px;color:#fff;font-weight:700;text-align:right">${won(d.s)}</span>`
+        +`<span style="font-size:11px;color:#7dd3fc;text-align:right">${wonNo(d.q)}개</span>`
+        +`<span style="font-size:11px;color:#fde68a;text-align:right">${pc(d.s,gs)}</span>`).join('')
+      +`</div></div><div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:6px">비중 = ${CORP_LABEL[key]} 매출 내 비중</div>`
+    :`<div style="font-size:11px;color:rgba(255,255,255,.4)">데이터 없음</div>`)+`</div>`;
+  tip.style.display='block';tip.style.pointerEvents='auto';
+  const tw=tip.offsetWidth||320;
+  let lx=event.clientX+14;if(lx+tw>window.innerWidth-10)lx=Math.max(4,event.clientX-tw-14);
+  let ty=event.clientY+10;if(ty+tip.offsetHeight>window.innerHeight-10)ty=Math.max(4,window.innerHeight-tip.offsetHeight-10);
+  tip.style.left=lx+'px';tip.style.top=ty+'px';
 }
 // rows: [bi,yr,mo,wk,ch,qty,s,rt]
 function _corpShareHtml(rows,f){
@@ -8266,9 +8298,10 @@ function _corpShareHtml(rows,f){
   const bar=o=>`<div style="display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--border,#e5e7eb)">${
     CORP_KEYS.map(k=>{const p=pct(o[k].s,o.tot);return p>0?`<div title="${CORP_LABEL[k]} ${p.toFixed(1)}%" style="width:${p}%;background:${CORP_COLOR[k]}"></div>`:'';}).join('')}</div>`;
   const all=agg(rows);
+  _corpShareRows=rows;
   if(!all.tot) return '';
   const cards=CORP_KEYS.map(k=>`
-    <div style="flex:1;min-width:140px;background:#fff;border:1px solid #e5e7eb;border-left:4px solid ${CORP_COLOR[k]};border-radius:10px;padding:10px 12px">
+    <div onclick="showCorpChPopup(event,'${k}')" title="클릭: ${CORP_LABEL[k]} 채널별 매출 보기" style="flex:1;min-width:140px;cursor:pointer;background:#fff;border:1px solid #e5e7eb;border-left:4px solid ${CORP_COLOR[k]};border-radius:10px;padding:10px 12px">
       <div style="font-size:12px;font-weight:700;color:${CORP_COLOR[k]}">${CORP_LABEL[k]}</div>
       <div style="font-size:20px;font-weight:800;color:#0a0a0a;margin:2px 0">${pct(all[k].s,all.tot).toFixed(1)}%</div>
       <div style="font-size:11px;color:#64748b">${won(all[k].s)} · ${wonNo(all[k].q)}개</div>
@@ -8279,11 +8312,11 @@ function _corpShareHtml(rows,f){
     return `<div style="display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px">
       <span style="width:44px;font-weight:700;color:#475569">${y}</span>
       <div style="flex:1">${bar(o)}</div>
-      <span style="min-width:210px;text-align:right;color:#475569">${CORP_KEYS.map(k=>`<b style="color:${CORP_COLOR[k]}">${CORP_LABEL[k]}</b> ${pct(o[k].s,o.tot).toFixed(1)}%`).join(' · ')}</span>
+      <span style="min-width:300px;text-align:right;color:#475569">${CORP_KEYS.map(k=>`<b style="color:${CORP_COLOR[k]}">${CORP_LABEL[k]}</b> ${pct(o[k].s,o.tot).toFixed(1)}%`).join(' · ')}</span>
     </div>`;}).join('');
   return `<div class="corp-share" style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px;margin-bottom:14px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <span style="font-size:14px;font-weight:700;color:#0a0a0a">🏢 거래처별 매출 비중 <span style="font-weight:500;color:#64748b;font-size:12px">TOV · IFP · 홀세일</span></span>
+      <span style="font-size:14px;font-weight:700;color:#0a0a0a">🏢 거래처별 매출 비중 <span style="font-weight:500;color:#64748b;font-size:12px">TOV · IFP · 오프라인 · 홀세일</span></span>
       <span style="font-size:12px;color:#64748b">합계 ${won(all.tot)}</span>
     </div>
     ${bar(all)}
