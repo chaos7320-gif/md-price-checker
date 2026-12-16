@@ -1092,6 +1092,18 @@ body[data-db1-mode="weekly"] [data-period="monthly"]{display:none !important}
     </div>
   </div>
   <div class="filter-div"></div>
+  <div class="filter-group"><span class="filter-label">거래처</span>
+    <div class="multi-sel-wrap" id="corp-wrap">
+      <button class="multi-sel-btn" id="f-corp-btn" type="button" onclick="toggleCorpDrop(event)">전체 ▾</button>
+      <div class="multi-sel-drop" id="f-corp-drop" style="min-width:150px">
+        <div class="msd-item" style="cursor:pointer;border-bottom:1px solid var(--border);font-weight:600" onclick="selCorpAll()">✕ 전체 (초기화)</div>
+        <label class="msd-item"><input type="checkbox" value="TOV" class="corp-cb" onchange="onCorpCbChange()">TOV</label>
+        <label class="msd-item"><input type="checkbox" value="IFP" class="corp-cb" onchange="onCorpCbChange()">IFP</label>
+        <label class="msd-item"><input type="checkbox" value="ETC" class="corp-cb" onchange="onCorpCbChange()">기타</label>
+      </div>
+    </div>
+  </div>
+  <div class="filter-div"></div>
   <div class="filter-group"><span class="filter-label">매출처</span>
     <div class="multi-sel-wrap" id="ch-wrap">
       <button class="multi-sel-btn" id="f-ch-btn" type="button" onclick="toggleChDrop(event)">전체 ▾</button>
@@ -1518,7 +1530,7 @@ function pickGlobalSearch(i){
     const bs=document.getElementById('f-brand');if(bs){bs.value=String(x.bi);if(typeof onBrandChange==='function')onBrandChange();}
     document.querySelector('.nav-item[data-tab="dashboard1-annual"]')?.click();
   } else if(x.type==='channel'){
-    SELECTED_CHS=[x.label];
+    SELECTED_CHS=[x.label];SELECTED_CORPS=[];updateCorpBtn();
     if(typeof renderChCheckboxes==='function')renderChCheckboxes('');
     document.querySelector('.nav-item[data-tab="dashboard1-annual"]')?.click();
   } else if(x.type==='product'){
@@ -1579,6 +1591,7 @@ let SELECTED_PRODS=[];  // 다중 선택 상품 배열
 let SELECTED_MOS=[];    // 다중 선택 월 배열 (int)
 let SELECTED_WKS=[];    // 다중 선택 주차 배열 (int)
 let SELECTED_CHS=[];    // 다중 선택 채널 배열 (string)
+let SELECTED_CORPS=[];  // 다중 선택 거래처 ('TOV'|'IFP'|'ETC') — 매출처명 접두어로 판별
 let _chList=[];         // 현재 브랜드 채널 목록
 let _prodAllList=[];    // 현재 브랜드 상품 목록
 const INV_PAGE_SIZE=100;
@@ -2256,6 +2269,7 @@ document.addEventListener('click',function(ev){
   if(!document.getElementById('mo-wrap')?.contains(ev.target)) closeMoDrop();
   if(!document.getElementById('wk-wrap')?.contains(ev.target)) closeWkDrop();
   if(!document.getElementById('ch-wrap')?.contains(ev.target)) closeChDrop();
+  if(!document.getElementById('corp-wrap')?.contains(ev.target)) closeCorpDrop();
 });
 
 // ── 채널 다중선택 (체크박스 방식) ──
@@ -2279,7 +2293,9 @@ function updateChBtn(){
 function renderChCheckboxes(q){
   const drop=document.getElementById('f-ch-drop');if(!drop)return;
   const sq=(q||'').toLowerCase();
-  const list=sq?_chList.filter(c=>c.toLowerCase().includes(sq)):_chList;
+  const _corpSet=SELECTED_CORPS.length?new Set(SELECTED_CORPS):null;
+  const _base=_corpSet?_chList.filter(c=>_corpSet.has(corpOf(c))):_chList;
+  const list=sq?_base.filter(c=>c.toLowerCase().includes(sq)):_base;
   const noSel=SELECTED_CHS.length===0;
   // 입력창은 한 번만 생성 (한글 IME 호환성: innerHTML 교체 시 조합 깨짐 방지)
   if(!document.getElementById('ch-srch-in')){
@@ -2314,6 +2330,57 @@ function onChCbChange(cb){
   document.getElementById('f-ch').value=cnt===1?SELECTED_CHS[0]:(cnt===0?'ALL':'MULTI');
   const lbl=cb.closest('label');if(lbl)lbl.classList.toggle('sel',cb.checked);
   updateChBtn();renderFilterTags();
+}
+
+// ── 거래처(TOV / IFP / 기타) ──
+// 매출처명 접두어로 판별: 'TOV : …' · 'T-…' → TOV, 'IFP : …' · 'I-…' → IFP, 그 외(직원구매·마케팅 등) → 기타
+const CORP_KEYS=['TOV','IFP','ETC'];
+const CORP_LABEL={TOV:'TOV',IFP:'IFP',ETC:'기타'};
+const CORP_COLOR={TOV:'#2563eb',IFP:'#ff5b3a',ETC:'#94a3b8'};
+const _corpCache=new Map();
+function corpOf(ch){
+  let v=_corpCache.get(ch);if(v)return v;
+  const c=String(ch||'').trim();
+  v=/^TOV\s*:/i.test(c)||/^T-/.test(c)?'TOV':/^IFP\s*:/i.test(c)||/^I-/.test(c)?'IFP':'ETC';
+  _corpCache.set(ch,v);return v;
+}
+let _allChCacheLen=-1,_allChCache=[];
+function _allChannels(){
+  if(_allChCacheLen!==TOP_DATA.length){_allChCache=[...new Set(TOP_DATA.map(r=>r[4]))];_allChCacheLen=TOP_DATA.length;}
+  return _allChCache;
+}
+function toggleCorpDrop(e){
+  e&&e.stopPropagation();
+  const drop=document.getElementById('f-corp-drop');
+  const isOpen=drop.classList.toggle('open');
+  document.getElementById('f-corp-btn').classList.toggle('open',isOpen);
+}
+function closeCorpDrop(){
+  const d=document.getElementById('f-corp-drop');if(d)d.classList.remove('open');
+  const b=document.getElementById('f-corp-btn');if(b)b.classList.remove('open');
+}
+function updateCorpBtn(){
+  const btn=document.getElementById('f-corp-btn');if(!btn)return;
+  document.querySelectorAll('.corp-cb').forEach(c=>{c.checked=SELECTED_CORPS.includes(c.value);});
+  if(!SELECTED_CORPS.length){btn.textContent='전체 ▾';btn.classList.remove('has-sel');}
+  else{btn.textContent=SELECTED_CORPS.map(k=>CORP_LABEL[k]).join('·')+' ▾';btn.classList.add('has-sel');}
+}
+// 거래처 변경 시 다른 거래처 소속으로 이미 골라둔 매출처는 해제
+function _pruneChsByCorp(){
+  if(!SELECTED_CORPS.length)return;
+  const cs=new Set(SELECTED_CORPS);
+  SELECTED_CHS=SELECTED_CHS.filter(c=>cs.has(corpOf(c)));
+  const cnt=SELECTED_CHS.length;
+  document.getElementById('f-ch').value=cnt===1?SELECTED_CHS[0]:(cnt===0?'ALL':'MULTI');
+  updateChBtn();
+  if(document.getElementById('f-ch-drop')?.classList.contains('open'))renderChCheckboxes(document.getElementById('ch-srch-in')?.value||'');
+}
+function onCorpCbChange(){
+  SELECTED_CORPS=CORP_KEYS.filter(k=>[...document.querySelectorAll('.corp-cb:checked')].some(c=>c.value===k));
+  updateCorpBtn();_pruneChsByCorp();renderFilterTags();
+}
+function selCorpAll(){
+  SELECTED_CORPS=[];updateCorpBtn();renderFilterTags();closeCorpDrop();
 }
 
 // ── 상품 검색 드롭다운 ──
@@ -2378,6 +2445,7 @@ function removeFilterTag(type){
   else if(type==='mo'){SELECTED_MOS=[];document.querySelectorAll('.mo-cb').forEach(c=>c.checked=false);updateMoBtn();}
   else if(type==='wk'){SELECTED_WKS=[];document.querySelectorAll('.wk-cb').forEach(c=>c.checked=false);const _a=document.getElementById('wk-cb-all');if(_a)_a.checked=false;updateWkBtn();}
   else if(type==='ch'){SELECTED_CHS=[];document.getElementById('f-ch').value='ALL';updateChBtn();}
+  else if(type==='corp'){SELECTED_CORPS=[];updateCorpBtn();}
   else if(type==='size'){document.getElementById('f-size').value='ALL';}
   renderFilterTags();
   apply();
@@ -2410,13 +2478,14 @@ function renderFilterTags(){
   }
   if(SELECTED_MOS.length>0){const lbl=SELECTED_MOS.length===1?SELECTED_MOS[0]+'월':SELECTED_MOS.join('·')+'월';tags.appendChild(makeTag(lbl,function(){removeFilterTag('mo');}));}
   if(SELECTED_WKS.length>0){const lbl=SELECTED_WKS.length===1?SELECTED_WKS[0]+'주차'+_wkSuffix(SELECTED_WKS[0]):SELECTED_WKS.join('·')+'주차';tags.appendChild(makeTag(lbl,function(){removeFilterTag('wk');}));}
+  if(SELECTED_CORPS.length>0){tags.appendChild(makeTag('🏢 거래처 '+SELECTED_CORPS.map(k=>CORP_LABEL[k]).join('·'),function(){removeFilterTag('corp');}));}
   if(SELECTED_CHS.length>0){const lbl=SELECTED_CHS.length===1?'🏪 '+SELECTED_CHS[0]:'🏪 '+SELECTED_CHS.length+'개 채널';tags.appendChild(makeTag(lbl,function(){removeFilterTag('ch');}));}
   if(f.size!=='ALL') tags.appendChild(makeTag('📐 '+f.size,function(){removeFilterTag('size');}));
   SELECTED_PRODS.slice().forEach(function(p){
     var lbl='👟 '+(p.length>18?p.slice(0,18)+'…':p);
     tags.appendChild(makeTag(lbl,function(){removeProdTag(p);apply();}));
   });
-  const hasFilter=f.b!=='ALL'||(f.yrs&&f.yrs.length>0)||SELECTED_MOS.length>0||SELECTED_WKS.length>0||SELECTED_CHS.length>0||f.size!=='ALL'||SELECTED_PRODS.length>0;
+  const hasFilter=f.b!=='ALL'||(f.yrs&&f.yrs.length>0)||SELECTED_MOS.length>0||SELECTED_WKS.length>0||SELECTED_CHS.length>0||SELECTED_CORPS.length>0||f.size!=='ALL'||SELECTED_PRODS.length>0;
   if(resetBtn) resetBtn.style.display=hasFilter?'':'none';
   // 모바일 필터 토글 버튼에 활성 필터 개수 배지 표시
   const toggleCount=document.getElementById('filter-toggle-count');
@@ -2443,6 +2512,13 @@ function getF(){
     wksISO=[...isoSet].sort((a,b)=>a-b);
     if(wksISO.length===0) wksISO=[-1];
   }
+  // 거래처 필터: 매출처 선택(없으면 전체 매출처)과 교집합 → 이후 모든 집계는 기존 매출처 필터(chs) 경로를 그대로 사용
+  let chsEff=SELECTED_CHS;
+  if(SELECTED_CORPS.length){
+    const cs=new Set(SELECTED_CORPS);
+    chsEff=(SELECTED_CHS.length?SELECTED_CHS:_allChannels()).filter(c=>cs.has(corpOf(c)));
+    if(!chsEff.length) chsEff=['__no_channel__'];
+  }
   return{b:document.getElementById('f-brand').value,
     yr:yrs.length===1?String(yrs[0]):'ALL',
     yrs:yrs,
@@ -2450,8 +2526,9 @@ function getF(){
     mos:SELECTED_MOS,
     wk:wksISO.length===1?String(wksISO[0]):'ALL',
     wks:wksISO,
-    ch:SELECTED_CHS.length===1?SELECTED_CHS[0]:'ALL',
-    chs:SELECTED_CHS,
+    ch:chsEff.length===1?chsEff[0]:'ALL',
+    chs:chsEff,
+    corps:SELECTED_CORPS,
     prod:SELECTED_PRODS.length===1?SELECTED_PRODS[0]:'ALL',
     prods:SELECTED_PRODS,
     size:document.getElementById('f-size').value};
@@ -4388,7 +4465,7 @@ function reset(){
   closeChDrop();
   document.getElementById('prod-drop').classList.remove('open');
   SELECTED_PRODS=[];
-  SELECTED_MOS=[];SELECTED_WKS=[];SELECTED_CHS=[];
+  SELECTED_MOS=[];SELECTED_WKS=[];SELECTED_CHS=[];SELECTED_CORPS=[];updateCorpBtn();closeCorpDrop();
   document.querySelectorAll('.mo-cb,.wk-cb').forEach(c=>c.checked=false);
   const _wa=document.getElementById('wk-cb-all');if(_wa)_wa.checked=false;
   updateMoBtn();updateWkBtn();updateChBtn();
@@ -8808,7 +8885,8 @@ function renderMatrix(f){
   if(f.b!=='ALL') scope.push(bnLabel||'단일 브랜드');
   if(prodSet) scope.push('상품 '+prodSet.size+'개');
   if(yrF) scope.push([...yrF].sort().join('·')+'년');
-  if(chsF) scope.push('매출처 '+chsF.size+'개');
+  if(f.corps&&f.corps.length) scope.push('거래처 '+f.corps.map(k=>CORP_LABEL[k]).join('·'));
+  if(chsF&&!(f.corps&&f.corps.length&&!SELECTED_CHS.length)) scope.push('매출처 '+chsF.size+'개');
 
   const kpiExtra=isCompare&&cmpItems?cmpItems.slice(0,2).map(([name,d],i)=>`
   <div class="kpi-card">
