@@ -1134,7 +1134,6 @@ body[data-db1-mode="weekly"] [data-period="monthly"]{display:none !important}
     <div class="ftags" id="filter-tags" style="flex:1;margin-bottom:0"></div>
     <button class="filter-toggle-btn" id="filter-toggle-btn" onclick="toggleFilterSheet()">🔍 필터<span id="filter-toggle-count"></span></button>
   </div>
-  <div id="online-off-bar" style="display:none;align-items:center;gap:12px;padding:7px 14px;margin-bottom:10px;background:linear-gradient(90deg,#f0fdf4,#f0f9ff);border-radius:10px;border:1px solid #bae6fd;font-size:12px;flex-wrap:wrap"></div>
   <div id="content">
     <div class="kpi-grid" aria-hidden="true">
       <div class="skel-card"><span class="skel" style="height:11px;width:60%"></span><span class="skel" style="height:22px;margin-top:14px;width:80%"></span><span class="skel" style="height:9px;margin-top:10px;width:40%"></span></div>
@@ -2610,67 +2609,6 @@ function apply(){
   const filteredPKpi=filteredP;
 
   renderFilterTags();
-
-  // ── ON/OFF/WHL 바 업데이트 ──
-  (function(){
-    const bar=document.getElementById('online-off-bar');
-    if(!bar)return;
-    if(!Object.keys(CH_ONLINE).length){bar.style.display='none';return;}
-    let onS=0,offS=0,whlS=0,unkS=0;
-    const chAgg={};
-    filtered.forEach(r=>{
-      const ol=CH_ONLINE[r[4]];
-      const s=r[6];
-      if(ol==='ON')onS+=s;
-      else if(ol==='OFF')offS+=s;
-      else if(ol==='WHL')whlS+=s;
-      else unkS+=s;
-      if(ol==='ON'||ol==='OFF'||ol==='WHL'){
-        if(!chAgg[r[4]])chAgg[r[4]]={ch:r[4],ol,s:0};
-        chAgg[r[4]].s+=s;
-      }
-    });
-    // TOP10 집계
-    const byType={ON:[],OFF:[],WHL:[]};
-    Object.values(chAgg).forEach(d=>{if(byType[d.ol])byType[d.ol].push(d);});
-    byType.ON.sort((a,b)=>b.s-a.s);byType.OFF.sort((a,b)=>b.s-a.s);byType.WHL.sort((a,b)=>b.s-a.s);
-    _olTipData.ON=byType.ON.slice(0,10);
-    _olTipData.OFF=byType.OFF.slice(0,10);
-    _olTipData.WHL=byType.WHL.slice(0,10);
-    const total=onS+offS+whlS+unkS;
-    if(!total){bar.style.display='none';return;}
-    bar.style.display='flex';
-    const onPct=onS/total*100,offPct=offS/total*100,whlPct=whlS/total*100;
-    bar.innerHTML=`
-      <span style="font-weight:700;color:#0369a1;font-size:12px;white-space:nowrap">온/오프/홀세일 매출</span>
-      <span class="ol-tip-src" data-ol-type="ON" style="cursor:help;display:inline-flex;align-items:center;gap:4px;background:#dbeafe;border-radius:6px;padding:3px 8px"
-        onmouseenter="showOlTip(this,'ON')" onmouseleave="hideOlTip()">
-        <span style="width:8px;height:8px;border-radius:50%;background:#0284c7;flex-shrink:0"></span>
-        <span style="font-weight:700;color:#0284c7">온라인</span>
-        <span style="font-weight:700;color:#0369a1">${won(onS)}</span>
-        <span style="color:#64748b;font-size:11px">(${onPct.toFixed(1)}%)</span>
-      </span>
-      <span class="ol-tip-src" data-ol-type="OFF" style="cursor:help;display:inline-flex;align-items:center;gap:4px;background:#dcfce7;border-radius:6px;padding:3px 8px"
-        onmouseenter="showOlTip(this,'OFF')" onmouseleave="hideOlTip()">
-        <span style="width:8px;height:8px;border-radius:50%;background:#16a34a;flex-shrink:0"></span>
-        <span style="font-weight:700;color:#16a34a">오프라인</span>
-        <span style="font-weight:700;color:#15803d">${won(offS)}</span>
-        <span style="color:#64748b;font-size:11px">(${offPct.toFixed(1)}%)</span>
-      </span>
-      <span class="ol-tip-src" data-ol-type="WHL" style="cursor:help;display:inline-flex;align-items:center;gap:4px;background:#f3e8ff;border-radius:6px;padding:3px 8px"
-        onmouseenter="showOlTip(this,'WHL')" onmouseleave="hideOlTip()">
-        <span style="width:8px;height:8px;border-radius:50%;background:#a855f7;flex-shrink:0"></span>
-        <span style="font-weight:700;color:#a855f7">홀세일</span>
-        <span style="font-weight:700;color:#7e22ce">${won(whlS)}</span>
-        <span style="color:#64748b;font-size:11px">(${whlPct.toFixed(1)}%)</span>
-      </span>
-      ${unkS>0?`<span style="color:var(--muted);font-size:11px;white-space:nowrap">미분류 ${won(unkS)}</span>`:''}
-      <div style="flex:1;min-width:120px;height:8px;border-radius:4px;background:#e2e8f0;overflow:hidden;display:flex">
-        <div style="width:${onPct.toFixed(1)}%;background:#0284c7;height:100%"></div>
-        <div style="width:${offPct.toFixed(1)}%;background:#16a34a;height:100%"></div>
-        <div style="width:${whlPct.toFixed(1)}%;background:#a855f7;height:100%"></div>
-      </div>`;
-  })();
 
   // 입고 현황·목표매출은 매출 데이터 없이도 독립 렌더링
   if(activeTab==='inbound'){renderInbound(f);return;}
@@ -7694,7 +7632,6 @@ function _dojoPopup(evt,kind,yr,key){
 }
 function renderDojo(f){
   destroyCharts();
-  const _olBar=document.getElementById('online-off-bar');if(_olBar)_olBar.style.display='none';
   const {rows:all,legacy}=_dojoRows();
   const bIdx=f.b==='ALL'?-1:parseInt(f.b);
   const yrsF=f.yrs&&f.yrs.length?f.yrs:null;
@@ -8331,14 +8268,6 @@ ${multiYr?`
 function renderDashboard1(filtered,filteredP,filteredKpi,filteredPKpi,f){
   destroyCharts();
   document.getElementById('content').innerHTML=`
-    <section class="db1-sec db1-sec-date" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:16px;padding:18px 18px 6px;margin-bottom:20px">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px dashed #93c5fd">
-        <span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#3b82f6;color:#fff;font-size:14px">${_db1Mode==='weekly'?'📅':'📊'}</span>
-        <span style="font-size:15px;font-weight:700;color:#1d4ed8">${_db1Mode==='weekly'?'주간 매출':'연간/월별 매출'}</span>
-        <span style="font-size:11px;color:#3b82f6;background:#dbeafe;padding:3px 10px;border-radius:12px;font-weight:600">${_db1Mode==='weekly'?'KPI · 주간 추이 · 할인율':'KPI · 월별 추이'}</span>
-      </div>
-      <div id="db1-sum"></div>
-    </section>
     <section class="db1-sec db1-sec-channel" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:16px;padding:18px 18px 6px;margin-bottom:20px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px dashed #86efac">
         <span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#22c55e;color:#fff;font-size:14px">🏪</span>
@@ -8346,6 +8275,14 @@ function renderDashboard1(filtered,filteredP,filteredKpi,filteredPKpi,f){
         <span style="font-size:11px;color:#15803d;background:#dcfce7;padding:3px 10px;border-radius:12px;font-weight:600">매출처 비중 · 매출처별 상세 · 채널 드릴다운</span>
       </div>
       <div id="db1-ch"></div>
+    </section>
+    <section class="db1-sec db1-sec-date" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:16px;padding:18px 18px 6px;margin-bottom:20px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px dashed #93c5fd">
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#3b82f6;color:#fff;font-size:14px">${_db1Mode==='weekly'?'📅':'📊'}</span>
+        <span style="font-size:15px;font-weight:700;color:#1d4ed8">${_db1Mode==='weekly'?'주간 매출':'연간/월별 매출'}</span>
+        <span style="font-size:11px;color:#3b82f6;background:#dbeafe;padding:3px 10px;border-radius:12px;font-weight:600">${_db1Mode==='weekly'?'KPI · 주간 추이 · 할인율':'KPI · 월별 추이'}</span>
+      </div>
+      <div id="db1-sum"></div>
     </section>
     <section class="db1-sec db1-sec-product" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:16px;padding:18px 18px 6px;margin-bottom:20px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px dashed #fdba74">
