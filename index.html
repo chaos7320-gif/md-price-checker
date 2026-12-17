@@ -307,6 +307,8 @@ h1,h2,h3,.chart-title,.kpi-val{letter-spacing:-0.02em}
 .sch-badge.done{background:#dbeafe;color:#1d4ed8}
 [data-theme="dark"] .sch-badge.done{background:rgba(37,99,235,.2);color:#93c5fd}
 .sch-remark{min-width:180px;max-width:360px;font-size:12px;color:var(--steel)}
+.sch-stk-btn{cursor:pointer;font-weight:600;text-decoration:underline dotted;text-underline-offset:3px;padding:1px 4px;border-radius:4px}
+.sch-stk-btn:hover{background:var(--surface)}
 #sch-detail{scroll-margin-top:90px}
 /* 검색 옵션 */
 .sch-search-card{background:var(--card);border:1px solid var(--hairline);border-radius:16px;padding:14px 18px;margin-bottom:12px}
@@ -7917,6 +7919,59 @@ function _schStockSum(list){
   list.forEach(r=>{const s=_schStock(r);if(s){any=true;s.prods.forEach(p=>{seen[p]=s.map[p];});}});
   return any?Object.values(seen).reduce((a,b)=>a+b,0):null;
 }
+// ── 현재고 클릭 → 사이즈별 잔여재고 + 최근 2주 판매추이 (INV_DATA·PROD_DATA·SZ_DATA, 마지막 매출/재고 업로드 기준) ──
+let _schDetList=[];
+function _schIsoMon(y,w){const j4=new Date(y,0,4);const d=(j4.getDay()+6)%7;const m=new Date(y,0,4-d+(w-1)*7);return m;}
+function _schWkLbl(k){const m=String(k||'').match(/(\d{4})-W(\d+)/);if(!m)return k||'';const mon=_schIsoMon(+m[1],+m[2]),sun=new Date(mon.getTime()+6*864e5);return `${+m[2]}주차 (${mon.getMonth()+1}/${mon.getDate()}~${sun.getMonth()+1}/${sun.getDate()})`;}
+function _schStkPop(event,i){
+  event.stopPropagation();
+  const r=_schDetList[i];const st=r&&_schStock(r);if(!st)return;
+  const tip=document.getElementById('sz-detail-tip');if(!tip)return;
+  const n0=v=>Math.round(v).toLocaleString('ko-KR');
+  const base=PROD_DATA.length?PROD_DATA:(typeof D_PROD!=='undefined'?D_PROD:[]);
+  const keys=[...new Set(base.map(x=>_wkKey(x)).filter(Boolean))].sort().reverse();
+  const kL=keys[0],kP=keys[1];
+  const trend=(a,b)=>{if(!a&&!b)return '<span style="color:rgba(255,255,255,.35)">-</span>';if(!a)return '<span style="color:#86efac">신규</span>';const p=(b-a)/a*100;return `<span style="color:${p>0?'#86efac':p<0?'#fca5a5':'rgba(255,255,255,.6)'}">${p>0?'▲':p<0?'▼':''}${Math.abs(p).toFixed(0)}%</span>`;};
+  const hd=(t,al)=>`<span style="font-size:10px;color:rgba(255,255,255,.45);text-align:${al||'right'}">${t}</span>`;
+  const sec=st.prods.map(prod=>{
+    const pn=prod.trim().toLowerCase();
+    const pq={};base.forEach(x=>{if(x[0]===r.bi&&String(x[4]).trim().toLowerCase()===pn){const k=_wkKey(x);if(k===kL||k===kP)pq[k]=(pq[k]||0)+x[5];}});
+    const qP=pq[kP]||0,qL=pq[kL]||0,avg=(qP+qL)/2;
+    const inv={};INV_DATA.forEach(x=>{if(x.bi===r.bi&&x.prod===prod){const s=String(x.size).trim();inv[s]=(inv[s]||0)+(x.stock||0);}});
+    const sz={};let hasSz=false;
+    (SZ_DATA||[]).forEach(x=>{if(x[0]===r.bi&&String(x[4]).trim().toLowerCase()===pn){const k=_wkKey(x);if(k!==kL&&k!==kP)return;hasSz=true;const s=String(x[5]).trim();(sz[s]=sz[s]||{P:0,L:0});sz[s][k===kL?'L':'P']+=x[6];}});
+    const sizes=[...new Set(Object.keys(inv).filter(s=>inv[s]>0).concat(Object.keys(sz)))].sort((a,b)=>_szSortKey(a)-_szSortKey(b)||String(a).localeCompare(String(b)));
+    const tot=Object.values(inv).reduce((a,b)=>a+b,0);
+    const wl=(stk,a)=>a>0?(stk/a>=99?'99주+':(stk/a).toFixed(1)+'주'):(stk>0?'∞':'-');
+    const cols='grid-template-columns:minmax(64px,auto) 52px 52px 52px 48px 56px';
+    return `<div style="margin-bottom:10px">
+      <div style="font-size:12px;color:#fff;font-weight:600;word-break:break-word;margin-bottom:6px">${escHtml(prod)}</div>
+      <div style="display:grid;grid-template-columns:repeat(3,auto);gap:4px 14px;font-size:11px;color:rgba(255,255,255,.75);margin-bottom:8px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.06)">
+        <span>잔여재고<br><b style="color:#fff;font-size:14px">${n0(tot)}개</b></span>
+        <span>2주 판매추이<br><b style="color:#fff;font-size:14px">${n0(qP)} → ${n0(qL)}</b> ${trend(qP,qL)}</span>
+        <span>판매가능<br><b style="color:#fff;font-size:14px">${wl(tot,avg)}</b> <span style="color:rgba(255,255,255,.45)">(주당 ${avg.toFixed(1)})</span></span>
+      </div>
+      ${sizes.length?`<div style="display:grid;${cols};gap:3px 8px;align-items:center">
+        ${hd('사이즈','left')}${hd('잔여재고')}${hd(kP?(+kP.split('W')[1])+'주 판매':'전주')}${hd(kL?(+kL.split('W')[1])+'주 판매':'최근주')}${hd('추이')}${hd('판매가능')}
+        ${sizes.map(s=>{const a=inv[s]||0,v=sz[s]||{P:0,L:0},av=(v.P+v.L)/2;return `<span style="font-size:11px;color:#fff;font-weight:600">${escHtml(s)}</span>`
+          +`<span style="font-size:11px;color:${a>0?'#fff':'#fca5a5'};font-weight:700;text-align:right">${a>0?n0(a):'품절'}</span>`
+          +`<span style="font-size:11px;color:#7dd3fc;text-align:right">${hasSz?n0(v.P):'-'}</span>`
+          +`<span style="font-size:11px;color:#7dd3fc;text-align:right">${hasSz?n0(v.L):'-'}</span>`
+          +`<span style="font-size:10px;text-align:right">${hasSz?trend(v.P,v.L):''}</span>`
+          +`<span style="font-size:11px;color:${av>0&&a/av<=4?'#fca5a5':'rgba(255,255,255,.7)'};text-align:right">${hasSz?wl(a,av):'-'}</span>`;}).join('')}
+      </div>${hasSz?'':'<div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:4px">사이즈별 판매 데이터 없음 (매출 파일 재업로드 시 표시)</div>'}`:'<div style="font-size:11px;color:rgba(255,255,255,.5)">사이즈 재고 없음</div>'}
+    </div>`;
+  }).join('');
+  tip.innerHTML=`<div style="width:min(440px,90vw)">
+    <div style="font-size:11px;font-weight:700;color:#6ee7b7;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.12)">📦 사이즈별 잔여재고 · 최근 2주 판매추이</div>
+    ${sec}
+    <div style="font-size:10px;color:rgba(255,255,255,.45)">2주 = ${kP?_schWkLbl(kP):'-'} → ${kL?_schWkLbl(kL):'-'} · 판매가능 = 잔여재고 ÷ 2주 평균 · 마지막 매출/재고 업로드 기준</div></div>`;
+  tip.style.display='block';tip.style.pointerEvents='auto';
+  const tw=tip.offsetWidth||360;
+  let lx=event.clientX+12;if(lx+tw>window.innerWidth-10)lx=Math.max(4,event.clientX-tw-12);
+  let ty=event.clientY+10;if(ty+tip.offsetHeight>window.innerHeight-10)ty=Math.max(4,window.innerHeight-tip.offsetHeight-10);
+  tip.style.left=lx+'px';tip.style.top=ty+'px';
+}
 function _schAdopt(d){
   if(!d||!Array.isArray(d.items))return false;
   if(SCHED.at&&d.at&&d.at<=SCHED.at)return false;
@@ -8060,6 +8115,7 @@ function renderSched(f){
   if(_schSel){
     const S=_schSel;
     const list=rows.filter(r=>_schSelMatch(S,r)).sort((a,b)=>((_schDate(a)||9e15)-(_schDate(b)||9e15))||a.bi-b.bi||String(a.po).localeCompare(String(b.po))||String(a.style).localeCompare(String(b.style)));
+    _schDetList=list;
     if(list.length){
       const ml=S.ym==='ALL'?'':S.ym==='U'?'날짜 미상':`${Math.floor(S.ym/100)}년 ${S.ym%100}월`;
       const title=[S.bi<0?(S.ym==='ALL'?'검색 결과 전체':'전체 브랜드'):BNAMES[S.bi],ml,S.po!=null?'PO '+S.po:(S.ym==='ALL'?'':'전체 PO')].filter(Boolean).join(' · ');
@@ -8073,14 +8129,14 @@ function renderSched(f){
           <button type="button" class="sch-tab sm" onclick="_schSelClose()">✕ 닫기</button>
         </div>
         <div class="table-wrap" style="margin-top:14px;max-height:620px"><table class="dojo-tbl">
-          <thead><tr><th class="l">입고 시점</th><th class="l">구분</th><th class="l">브랜드</th><th class="l">PO</th><th class="l">스타일</th><th class="l">상품명</th><th class="l">컬러</th><th>입고 수량</th><th>현재고</th><th>소비자가</th><th class="l">REMARK</th></tr></thead>
-          <tbody>${list.map(r=>{const st=_schStock(r);return `<tr>
+          <thead><tr><th class="l">입고 시점</th><th class="l">구분</th><th class="l">브랜드</th><th class="l">PO</th><th class="l">스타일</th><th class="l">상품명</th><th class="l">컬러</th><th>입고 수량</th><th title="클릭하면 사이즈별 잔여재고 · 2주 판매추이">현재고 ⓘ</th><th>소비자가</th><th class="l">REMARK</th></tr></thead>
+          <tbody>${list.map((r,ri)=>{const st=_schStock(r);return `<tr>
             <td class="l" style="font-weight:600;color:${r.y?_schYrCol(r.y):'var(--stone)'}">${esc(_schWhen(r))}</td>
             <td class="l"><span class="sch-badge ${SCH_ST_CLS[r.st]}" title="${esc(r.src||'')}">${r.st==='입고완료'?'입고 완료':r.st}</span></td>
             <td class="l"><span class="sch-bdot" style="background:${BCOLORS[r.bi]}"></span>${SCH_BSHORT[r.bi]}</td>
             <td class="l">${esc(r.po||'-')}</td><td class="l">${esc(r.style||'-')}</td>
             <td class="l wrap" style="min-width:150px">${esc(r.name||'-')}</td><td class="l">${esc(r.color||'-')}</td>
-            <td style="font-weight:700">${n0(r.qty)}</td><td style="color:var(--steel)">${st?n0(st.q):'-'}</td><td>${r.rp?n0(r.rp):'-'}</td>
+            <td style="font-weight:700">${n0(r.qty)}</td><td>${st?`<span class="sch-stk-btn" onclick="_schStkPop(event,${ri})" title="클릭: 사이즈별 잔여재고 · 최근 2주 판매추이">${n0(st.q)}</span>`:'<span style="color:var(--stone)">-</span>'}</td><td>${r.rp?n0(r.rp):'-'}</td>
             <td class="l wrap sch-remark">${esc(r.remark||'')}</td></tr>`;}).join('')}</tbody>
           <tfoot><tr><td class="l">합계</td><td></td><td></td><td></td><td></td><td></td><td></td><td>${n0(lq)}</td><td>${lsq!==null?n0(lsq):'-'}</td><td></td><td></td></tr></tfoot>
         </table></div>
