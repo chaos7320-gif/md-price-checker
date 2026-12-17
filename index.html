@@ -4583,10 +4583,26 @@ function handleFile(file){
   if(!file.name.match(/\.xlsx?$/i)){showToast('❌ xlsx 또는 json 파일만 지원');return;}
   if(file.size>50*1024*1024){showToast('❌ 파일 크기 50MB 초과');return;}
   document.getElementById('status-txt').textContent='⏳ 읽는 중...';
-  showLoadingOverlay(file.name+' 읽는 중...');
-  const reader=new FileReader();
-  reader.onload=e=>{try{parseWB(XLSX.read(e.target.result,{type:'array'}),file.name);}catch(err){hideLoadingOverlay();showToast('❌ '+err.message);}};
-  reader.readAsArrayBuffer(file);
+  _mainUpload(file);
+}
+const UP_STEPS=['파일 읽기','엑셀 해석 (시트 불러오기)','매출 데이터 분석','잔여재고','입고데이터','연도별 기초재고','이 기기에 저장','서버 저장 (다른 PC·모바일 공유)'];
+async function _mainUpload(file){
+  _schProgOpen(file.name,'📊 매출 데이터 업로드',UP_STEPS);
+  let step=0;
+  try{
+    _schProgStep(0,'run','0%');
+    const buf=await new Promise((res,rej)=>{const rd=new FileReader();rd.onprogress=e=>{if(e.lengthComputable)_schProgStep(0,'run',Math.round(e.loaded/e.total*100)+'%');};rd.onload=()=>res(rd.result);rd.onerror=()=>rej(new Error('파일을 읽을 수 없습니다'));rd.readAsArrayBuffer(file);});
+    _schProgStep(0,'done',(file.size/1048576).toFixed(1)+'MB');
+    step=1;_schProgStep(1,'run','파일이 크면 수십 초 걸릴 수 있어요');await _schTick();await _schTick();
+    const wb=XLSX.read(buf,{type:'array'});
+    _schProgStep(1,'done',wb.SheetNames.length+'개 시트');
+    step=2;await parseWB(wb,file.name,i=>{step=i;});
+  }catch(err){
+    console.error(err);hideLoadingOverlay();
+    _schProgStep(step,'err',err.message);
+    _schProgDone(`<div class="sch-prog-err">❌ ${escHtml(err.message)}</div>`,false);
+    document.getElementById('status-txt').textContent='❌ 업로드 실패';
+  }
 }
 function backupData(){
   if(!TOP_DATA||!TOP_DATA.length){alert('백업할 데이터가 없습니다.\n먼저 엑셀 파일을 업로드해주세요.');return;}
@@ -4599,9 +4615,11 @@ function backupData(){
   URL.revokeObjectURL(a.href);
   document.getElementById('status-txt').textContent=`💾 백업 저장 완료 · ${a.download}`;
 }
-function parseWB(wb,fname){
+async function parseWB(wb,fname,onStep){
+  const _st=(i,state,msg)=>{if(state==='run'&&onStep)onStep(i);_schProgStep(i,state,msg);};
+  _st(2,'run');await _schTick();
   const ss=wb.SheetNames.find(s=>s.includes('매출'));
-  if(!ss){showToast('❌ 매출데이터 시트 없음');return;}
+  if(!ss)throw new Error('매출데이터 시트가 없습니다');
   const rows=XLSX.utils.sheet_to_json(wb.Sheets[ss],{defval:null});
   const keys=Object.keys(rows[0]||{});
   const cm={};
@@ -4622,7 +4640,7 @@ function parseWB(wb,fname){
     if(_rp&&(!cm.retail||_rp>cm._rp)){cm.retail=k;cm._rp=_rp;}
     if(kl.includes('온/오프')||kl.includes('온오프')||kl==='ON/OFF')cm.online=k;
   });
-  if(!cm.sales){hideLoadingOverlay();showToast('❌ 매출 금액 컬럼(실매출액/판매가/금액)을 찾을 수 없습니다. 헤더: '+keys.map(k=>k.trim()).join(', '));return;}
+  if(!cm.sales)throw new Error('매출 금액 컬럼(실매출액/판매가/금액)을 찾을 수 없습니다. 헤더: '+keys.map(k=>k.trim()).join(', '));
   const aggCh={},aggPr={},aggSz={},aggChPr={},ps={},chSet={},prodBrandMap={},aggDojo={},aggDojoSz={},fileYrs=new Set();
   const newChOnline={};
   rows.forEach(row=>{
@@ -4722,6 +4740,8 @@ function parseWB(wb,fname){
   const yrSel=document.getElementById('f-yr');
   yrSel.innerHTML='<option value="ALL">전체</option>';
   years.forEach(y=>{const o=document.createElement('option');o.value=y;o.textContent=y;yrSel.appendChild(o);});
+  _st(2,'done',rows.length.toLocaleString()+'행 · '+ss);
+  _st(3,'run');await _schTick();
   // ── 잔여재고 시트도 있으면 파싱 ──
   const invSheet=wb.SheetNames.find(s=>s==='잔여재고')
     ||wb.SheetNames.find(s=>(s.includes('재고')||s.includes('재업'))&&!s.includes('기초'));
@@ -4787,6 +4807,8 @@ function parseWB(wb,fname){
     }catch(e){console.warn('재고 시트 파싱 오류:',e);}
   }
 
+  _st(3,invSheet?'done':'warn',invSheet?INV_DATA.length.toLocaleString()+'건':'시트 없음 — 기존 재고 유지');
+  _st(4,'run');await _schTick();
   // ── 입고데이터 시트 파싱 ──
   // '입고데이터' 우선, 없으면 '입고'가 포함된 시트 중 '재고' 제외
   const insSheet=wb.SheetNames.find(s=>s==='입고데이터')
@@ -4852,6 +4874,8 @@ function parseWB(wb,fname){
     }catch(e){console.warn('[입고파싱] 오류:',e);}
   }
 
+  _st(4,INS_DATA.length?'done':'warn',INS_DATA.length?INS_DATA.length.toLocaleString()+'건':(insSheet?'0건 (컬럼 확인 필요)':'시트 없음'));
+  _st(5,'run');await _schTick();
   // ── 연도별기초재고 시트 파싱 ──
   // 피벗테이블을 그대로 복사한 형태 지원: 헤더행("행 레이블"/"수량" 텍스트로 컬럼 위치 탐색) + 데이터행(A=연도/날짜, B=상품명, C=수량)
   // 우측에 동일 데이터가 중복으로 붙어있는 경우도 있어 앞쪽 3개 컬럼만 사용
@@ -4894,6 +4918,7 @@ function parseWB(wb,fname){
     }catch(e){console.warn('[기초재고파싱] 오류:',e);}
   }
 
+  _st(5,yrStockSheet?'done':'warn',yrStockSheet?(yrStockMsg.replace(/^\s*·\s*/,'')||'완료'):'시트 없음');
   const ts=TOP_DATA.reduce((s,r)=>s+r[6],0);
   const invMsg=invSheet?` · 재고 ${INV_DATA.length.toLocaleString()}건`:'';
   const insMsg=INS_DATA.length>0?` · 입고 ${INS_DATA.length.toLocaleString()}건`:(insSheet?' · 입고 0건(컬럼확인요)':'');
@@ -4901,7 +4926,6 @@ function parseWB(wb,fname){
   const prevHistory=_uploadHistory||[];
   _uploadHistory=[...prevHistory,{fname,ts:Date.now()}].slice(-10); // 최근 10건만 보관
   const uploadCount=_uploadHistory.length;
-  showToast(`✅ ${fname}<br>병합 완료 · 누적 ${uploadCount}회 · ${won(ts)}${invMsg}${insMsg}${yrStockMsg}`);
   document.getElementById('status-txt').textContent=`${fname} · ${won(ts)}`;
   // 서버/IDB에는 순수 업로드 데이터만 저장 (D_TOP 제외) → 페이지 로드 시 D_TOP + 업로드 데이터 실시간 합산
   const uploadedTop=Object.values(aggCh).filter(r=>r.s!==0).map(r=>[r.bi,r.yr,r.mo,r.wk,r.ch,Math.round(r.qty),Math.round(r.s),Math.round(r.rt)]);
@@ -4921,9 +4945,14 @@ function parseWB(wb,fname){
   const mergedSz=(_savedUploaded.sz||[]).filter(r=>!newByr.has(`${r[0]}|${r[1]}`)).concat(uploadedSz);
   const mergedChp=(_savedUploaded.chp||[]).filter(r=>!newByr.has(`${r[0]}|${r[1]}`)).concat(uploadedChp);
   _savedUploaded={top:mergedTop,prod:mergedProd,sz:mergedSz,chp:mergedChp,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA};
-  saveToIDB({top:mergedTop,prod:mergedProd,sz:mergedSz,chp:mergedChp,inv:INV_DATA,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA,dojo:DOJO_DATA,dojoSz:DOJO_SZ,products:PRODUCTS,channels:CHANNELS,history:_uploadHistory});
-  saveToServer({top:mergedTop,prod:mergedProd,sz:mergedSz,chp:mergedChp,inv:INV_DATA,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA,dojo:DOJO_DATA,dojoSz:DOJO_SZ,products:PRODUCTS,channels:CHANNELS,history:_uploadHistory});
+  _st(6,'run');await _schTick();
+  await saveToIDB({top:mergedTop,prod:mergedProd,sz:mergedSz,chp:mergedChp,inv:INV_DATA,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA,dojo:DOJO_DATA,dojoSz:DOJO_SZ,products:PRODUCTS,channels:CHANNELS,history:_uploadHistory});
+  _st(6,'done','완료');
+  _st(7,'run','업로드 중');
+  const _srv=await saveToServer({top:mergedTop,prod:mergedProd,sz:mergedSz,chp:mergedChp,inv:INV_DATA,chOnline:CH_ONLINE,ins:INS_DATA,yrStock:YR_STOCK_DATA,dojo:DOJO_DATA,dojoSz:DOJO_SZ,products:PRODUCTS,channels:CHANNELS,history:_uploadHistory},true);
+  _st(7,_srv.ok?'done':'warn',_srv.ok?'완료':'실패 — 이 기기에서만 보입니다 ('+_srv.msg+')');
   hideLoadingOverlay();
+  _schProgDone(`<div class="sch-prog-ok">${_srv.ok?'✅':'⚠️'} 병합 완료 · 누적 ${uploadCount}회 · 매출 <b>${won(ts)}</b>${invMsg}${insMsg}${yrStockMsg}</div>`,true);
   onBrandChange();reset();
   document.getElementById('content').innerHTML='<div class="empty"><div class="empty-icon">✅</div>새 데이터 로드 완료! 조회 버튼을 눌러주세요</div>';
 }
@@ -7568,11 +7597,12 @@ function openIDB(){
   });
 }
 function saveToIDB(data){
-  openIDB().then(db=>{
+  return openIDB().then(db=>new Promise(res=>{
     const tx=db.transaction(IDB_STORE,'readwrite');
     tx.objectStore(IDB_STORE).put(data,IDB_KEY);
-    tx.oncomplete=()=>db.close();
-  }).catch(e=>console.warn('IDB 저장 실패:',e));
+    tx.oncomplete=()=>{db.close();res(true);};
+    tx.onerror=tx.onabort=()=>{db.close();res(false);};
+  })).catch(e=>{console.warn('IDB 저장 실패:',e);return false;});
 }
 function clearIDB(){
   openIDB().then(db=>{
@@ -7718,30 +7748,37 @@ function _goalYrTabs(){
 function _goalEndStockHTML(brands){
   const n0=v=>Math.round(v).toLocaleString('ko-KR');
   const cur=bi=>INV_DATA.filter(r=>r.bi===bi).reduce((t,r)=>t+(r.stock||0),0);
+  // 입고 일정 시트 연동: 아직 입고 안 된 2027년 말까지 예정 수량 (날짜 미정 포함)
+  const today=new Date();today.setHours(0,0,0,0);
+  const hasSch=typeof SCHED!=='undefined'&&SCHED.items&&SCHED.items.length;
+  const inc=bi=>{if(!hasSch||bi<0)return null;const L=SCHED.items.filter(r=>r.bi===bi&&!_schArrived(r,today)&&(!r.y||r.y<=2027));const by={};L.forEach(r=>{const k=r.y?r.y+'.'+r.m+'월':'날짜 미정';by[k]=(by[k]||0)+r.qty;});return {q:L.reduce((t,r)=>t+r.qty,0),tip:Object.entries(by).map(([k,v])=>k+' '+v.toLocaleString('ko-KR')).join(' · ')};};
   const all=brands.length===4;
   const rows=GOAL_END_STOCK_27.filter(r=>all?true:brands.includes(r.bi));
-  const tot=rows.reduce((a,r)=>({pcs:a.pcs+(r.pcs||0),amt:a.amt+(r.amt||0),cur:a.cur+(r.bi>=0?cur(r.bi):0)}),{pcs:0,amt:0,cur:0});
+  const tot=rows.reduce((a,r)=>{const ic=inc(r.bi);return {pcs:a.pcs+(r.pcs||0),amt:a.amt+(r.amt||0),cur:a.cur+(r.bi>=0?cur(r.bi):0),inc:a.inc+(ic?ic.q:0)};},{pcs:0,amt:0,cur:0,inc:0});
   const diff=(c,t)=>{if(t==null)return '<td class="nr" style="color:var(--hint)">-</td>';const d=c-t;return `<td class="nr" style="font-weight:700;color:${d>0?'#ef4444':'#059669'}">${d>0?'+':''}${n0(d)}</td>`;};
   return `<div class="chart-card" style="margin-bottom:20px">
     <div class="chart-header"><div>
       <div class="chart-title">📦 2027 기말재고 (마감 재고 목표)</div>
-      <div class="chart-sub">27년 말 목표 마감 재고 · 현재고는 마지막 재고 업로드 기준 · 차이 = 현재고 − 기말목표 (+ 는 연말까지 더 소진해야 할 수량)</div>
+      <div class="chart-sub">27년 말 목표 마감 재고 · 현재고는 마지막 재고 업로드 기준 · 입고 예정은 🗓️ 입고 일정 파일 기준 (아직 입고 전, 27년 말까지 · 날짜 미정 포함) · 차이 = 현재고 + 입고 예정 − 기말목표 (+ 는 연말까지 더 판매해야 할 수량)</div>
     </div></div>
-    <div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px">
+    <div class="kpi-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px">
       <div class="kpi-card"><div class="kpi-label">기말재고 목표 수량</div><div class="kpi-val">${n0(tot.pcs)}<span style="font-size:13px"> PCS</span></div><div class="kpi-sub">${all?'전 브랜드 합계':'선택 브랜드'}</div></div>
       <div class="kpi-card"><div class="kpi-label">기말재고 목표 금액</div><div class="kpi-val">${won(tot.amt)}</div><div class="kpi-sub">마감 재고 금액</div></div>
-      <div class="kpi-card"><div class="kpi-label">현재고 (대시보드 4개 브랜드)</div><div class="kpi-val" style="color:var(--sky)">${n0(tot.cur)}<span style="font-size:13px"> PCS</span></div><div class="kpi-sub">기말목표 대비 ${tot.cur-tot.pcs>0?'+':''}${n0(tot.cur-tot.pcs)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">현재고 (대시보드 4개 브랜드)</div><div class="kpi-val" style="color:var(--sky)">${n0(tot.cur)}<span style="font-size:13px"> PCS</span></div><div class="kpi-sub">마지막 재고 업로드 기준</div></div>
+      <div class="kpi-card"><div class="kpi-label">입고 예정 (27년 말까지)</div><div class="kpi-val" style="color:#ea580c">${hasSch?n0(tot.inc):'-'}<span style="font-size:13px">${hasSch?' PCS':''}</span></div><div class="kpi-sub">${hasSch?`현재고+입고예정 − 기말목표 = ${(tot.cur+tot.inc-tot.pcs)>0?'+':''}${n0(tot.cur+tot.inc-tot.pcs)}`:'🗓️ 입고 일정 파일 업로드 시 표시'}</div></div>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>브랜드</th><th class="nr">기말재고 목표 (PCS)</th><th class="nr">기말재고 목표 금액</th><th class="nr">평균 단가</th><th class="nr">현재고 (PCS)</th><th class="nr">차이</th></tr></thead>
-      <tbody>${rows.map(r=>{const c=r.bi>=0?cur(r.bi):null;return `<tr>
+      <thead><tr><th>브랜드</th><th class="nr">기말재고 목표 (PCS)</th><th class="nr">기말재고 목표 금액</th><th class="nr">평균 단가</th><th class="nr">현재고 (PCS)</th><th class="nr">입고 예정 (PCS)</th><th class="nr">현재고+입고예정</th><th class="nr">차이</th></tr></thead>
+      <tbody>${rows.map(r=>{const c=r.bi>=0?cur(r.bi):null,ic=inc(r.bi),av=c==null?null:c+(ic?ic.q:0);return `<tr>
         <td style="font-weight:700;${r.bi>=0?`color:${BCOLORS[r.bi]}`:''}">${escHtml(r.name)}</td>
         <td class="nr">${r.pcs==null?'<span style="color:var(--hint)">미집계</span>':n0(r.pcs)}</td>
         <td class="nr">${r.amt==null?'<span style="color:var(--hint)">-</span>':won(r.amt)}</td>
         <td class="nr" style="color:var(--muted)">${r.pcs?n0(r.amt/r.pcs)+'원':'-'}</td>
         <td class="nr">${c==null?'<span style="color:var(--hint)">-</span>':n0(c)}</td>
-        ${c==null?'<td class="nr" style="color:var(--hint)">-</td>':diff(c,r.pcs)}</tr>`;}).join('')}</tbody>
-      <tfoot><tr style="font-weight:800"><td>합계</td><td class="nr">${n0(tot.pcs)}</td><td class="nr">${won(tot.amt)}</td><td class="nr" style="color:var(--muted)">${tot.pcs?n0(tot.amt/tot.pcs)+'원':'-'}</td><td class="nr">${n0(tot.cur)}</td><td class="nr"></td></tr></tfoot>
+        <td class="nr" style="color:#ea580c;font-weight:600"${ic&&ic.tip?` title="${escHtml(ic.tip)}"`:''}>${ic==null?'<span style="color:var(--hint)">-</span>':(ic.q?n0(ic.q):'0')}</td>
+        <td class="nr" style="font-weight:600">${av==null?'<span style="color:var(--hint)">-</span>':n0(av)}</td>
+        ${av==null?'<td class="nr" style="color:var(--hint)">-</td>':diff(av,r.pcs)}</tr>`;}).join('')}</tbody>
+      <tfoot><tr style="font-weight:800"><td>합계</td><td class="nr">${n0(tot.pcs)}</td><td class="nr">${won(tot.amt)}</td><td class="nr" style="color:var(--muted)">${tot.pcs?n0(tot.amt/tot.pcs)+'원':'-'}</td><td class="nr">${n0(tot.cur)}</td><td class="nr" style="color:#ea580c">${hasSch?n0(tot.inc):'-'}</td><td class="nr">${n0(tot.cur+tot.inc)}</td><td class="nr"></td></tr></tfoot>
     </table></div>
   </div>`;
 }
@@ -7877,12 +7914,14 @@ function _schParseWB(wb){
 }
 // ── 업로드 진행 팝업 ──
 const SCH_STEPS=['파일 읽기','브랜드 시트 분석','현재 재고 매칭','이 기기에 저장','서버 저장 (다른 PC·모바일 공유)'];
-function _schProgOpen(fileName){
+let _PROG_STEPS=SCH_STEPS;
+function _schProgOpen(fileName,title,steps){
+  _PROG_STEPS=steps||SCH_STEPS;
   let ov=document.getElementById('sch-prog');
   if(!ov){ov=document.createElement('div');ov.id='sch-prog';document.body.appendChild(ov);}
-  ov.innerHTML=`<div class="sch-prog-box"><div class="sch-prog-h">🗓️ 입고 일정 업로드</div><div class="sch-prog-f">${escHtml(fileName)}</div>
+  ov.innerHTML=`<div class="sch-prog-box"><div class="sch-prog-h">${title||'🗓️ 입고 일정 업로드'}</div><div class="sch-prog-f">${escHtml(fileName)}</div>
     <div class="sch-prog-bar"><i id="sch-prog-fill"></i></div>
-    <ol class="sch-prog-steps">${SCH_STEPS.map((s,i)=>`<li id="sch-st-${i}"><span class="sch-st-ic"></span><span class="sch-st-t">${s}</span><span class="sch-st-m"></span></li>`).join('')}</ol>
+    <ol class="sch-prog-steps">${_PROG_STEPS.map((s,i)=>`<li id="sch-st-${i}"><span class="sch-st-ic"></span><span class="sch-st-t">${s}</span><span class="sch-st-m"></span></li>`).join('')}</ol>
     <div id="sch-prog-res"></div><div class="sch-prog-ft" id="sch-prog-ft"></div></div>`;
   ov.style.display='flex';
 }
@@ -7890,8 +7929,8 @@ function _schProgStep(i,state,msg){
   const li=document.getElementById('sch-st-'+i);if(!li)return;
   li.className=state;
   if(msg!==undefined)li.querySelector('.sch-st-m').textContent=msg;
-  const done=SCH_STEPS.filter((_,k)=>{const el=document.getElementById('sch-st-'+k);return el&&/done|warn/.test(el.className);}).length;
-  const fill=document.getElementById('sch-prog-fill');if(fill)fill.style.width=Math.round((done+(state==='run'?0.4:0))/SCH_STEPS.length*100)+'%';
+  const done=_PROG_STEPS.filter((_,k)=>{const el=document.getElementById('sch-st-'+k);return el&&/done|warn/.test(el.className);}).length;
+  const fill=document.getElementById('sch-prog-fill');if(fill)fill.style.width=Math.round((done+(state==='run'?0.4:0))/_PROG_STEPS.length*100)+'%';
 }
 function _schProgDone(html,ok){
   const res=document.getElementById('sch-prog-res');if(res)res.innerHTML=html;
@@ -11661,7 +11700,7 @@ window.debugCh=function(brandName,year,ch,prod){
 };
 
 // ── 서버 저장/복원 ──
-async function saveToServer(data){
+async function saveToServer(data,quiet){
   const json=JSON.stringify(data);
   let body,contentType;
   try{
@@ -11674,12 +11713,12 @@ async function saveToServer(data){
       contentType='application/gzip';
     }else{body=json;contentType='application/json';}
   }catch{body=json;contentType='application/json';}
-  fetch('/api/data',{method:'POST',headers:{'Content-Type':contentType},body})
+  return fetch('/api/data',{method:'POST',headers:{'Content-Type':contentType},body})
     .then(r=>{
-      if(r.ok){showToast('☁️ 서버 저장 완료',4000);}
-      else{showToast('⚠️ 서버 저장 실패 ('+r.status+')',6000);}
+      if(!quiet){if(r.ok)showToast('☁️ 서버 저장 완료',4000);else showToast('⚠️ 서버 저장 실패 ('+r.status+')',6000);}
+      return {ok:r.ok,msg:'HTTP '+r.status};
     })
-    .catch(e=>{showToast('⚠️ 서버 저장 실패',6000);console.warn('서버 저장 실패:',e);});
+    .catch(e=>{if(!quiet)showToast('⚠️ 서버 저장 실패',6000);console.warn('서버 저장 실패:',e);return {ok:false,msg:e.message||'네트워크 오류'};});
 }
 // ── 데이터 로딩: 로컬 캐시(IndexedDB) 즉시 표시 → 서버 버전 확인 → 바뀐 경우에만 전체 다운로드 ──
 function _readIDB(){
