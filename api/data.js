@@ -2,6 +2,8 @@ import { put, list, del } from '@vercel/blob';
 import { createGunzip } from 'zlib';
 
 const BLOB_PREFIX = 'md-dashboard-data';
+// 별도 데이터셋 (?key=sched → 입고 일정). 허용된 키만 사용 — 임의 prefix 접근 차단
+const EXTRA_PREFIX = { sched: 'md-inbound-schedule' };
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -39,9 +41,13 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: 'Blob storage not configured' });
   }
 
+  const key = req.query && req.query.key;
+  if (key && !Object.prototype.hasOwnProperty.call(EXTRA_PREFIX, key)) return res.status(400).json({ error: 'unknown key' });
+  const PREFIX = key ? EXTRA_PREFIX[key] : BLOB_PREFIX;
+
   if (req.method === 'GET') {
     try {
-      const { blobs } = await list({ prefix: BLOB_PREFIX });
+      const { blobs } = await list({ prefix: PREFIX });
       if (req.query && req.query.meta) {
         // 버전 확인 전용: blob 목록만 조회 (본문 다운로드 없음 → 빠름)
         if (!blobs.length) return res.status(200).json({ v: null, empty: true });
@@ -67,9 +73,9 @@ export default async function handler(req, res) {
       const data = ct.includes('gzip') ? await readGzipBody(req) : await readBody(req);
       const payload = JSON.stringify(data);
       // 기존 blob 전부 삭제 후 새로 저장 (랜덤 suffix로 CDN 캐싱 우회)
-      const { blobs: old } = await list({ prefix: BLOB_PREFIX });
+      const { blobs: old } = await list({ prefix: PREFIX });
       if (old.length) await del(old.map(b => b.url));
-      await put(BLOB_PREFIX + '.json', payload, {
+      await put(PREFIX + '.json', payload, {
         access: 'public',
         addRandomSuffix: true,   // 매번 새 URL → CDN 캐싱 문제 없음
         contentType: 'application/json',
@@ -83,7 +89,7 @@ export default async function handler(req, res) {
 
   if (req.method === 'DELETE') {
     try {
-      const { blobs } = await list({ prefix: BLOB_PREFIX });
+      const { blobs } = await list({ prefix: PREFIX });
       if (blobs.length) await del(blobs.map(b => b.url));
       return res.status(200).json({ ok: true });
     } catch (e) {

@@ -246,6 +246,61 @@ h1,h2,h3,.chart-title,.kpi-val{letter-spacing:-0.02em}
 [data-theme="dark"] .dojo-ch-tab:not(.on){color:#5eead4;background:transparent}
 .dojo-own{display:inline-block;font-size:10px;font-weight:700;color:#fff;background:#0f766e;border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:1px}
 @media(max-width:768px){.dojo-grid2{grid-template-columns:1fr}.dojo-hero{padding:16px 18px}.dojo-hero h2{font-size:18px}.dojo-hero .dojo-stat-v{font-size:16px}.nav-item.nav-dojo{margin-left:10px}}
+/* ── 🗓️ 입고 일정 탭 ── */
+.sch-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px 26px;margin-bottom:16px;border-radius:16px;color:#fff;background:linear-gradient(135deg,#0a0a0a 0%,#3f3f46 100%)}
+[data-theme="dark"] .sch-hero{background:linear-gradient(135deg,#27272a 0%,#52525b 100%)}
+.sch-hero h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-0.025em}
+.sch-hero .sch-hero-sub{font-size:12px;opacity:.8;margin-top:4px;line-height:1.6}
+.sch-hero .sch-hero-stats{display:flex;gap:24px;flex-wrap:wrap}
+.sch-hero .sch-stat-l{font-size:11px;opacity:.75}
+.sch-hero .sch-stat-v{font-size:20px;font-weight:700;letter-spacing:-0.02em}
+.sch-hero .sch-hero-dd{font-size:12px;font-weight:600;opacity:.8;margin-left:4px}
+.sch-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 14px}
+.sch-bar-l{font-size:11px;font-weight:700;color:var(--stone);margin-right:2px}
+.sch-sep{width:1px;height:22px;background:var(--hairline);margin:0 6px}
+.sch-tab{border:1.5px solid var(--hairline-strong);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:700;padding:7px 14px;border-radius:9999px;cursor:pointer;transition:background .15s,color .15s}
+.sch-tab.sm{font-size:12px;padding:5px 12px}
+.sch-tab:not(.on):not(:disabled):hover{background:var(--surface)}
+.sch-tab.on{background:var(--ink);border-color:var(--ink);color:var(--canvas)}
+.sch-tab:disabled{opacity:.4;cursor:default}
+.sch-tab-n{font-weight:500;opacity:.7;font-size:11px}
+.sch-up{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--ink);background:var(--ink);color:var(--canvas);font-size:12px;font-weight:700;padding:7px 14px;border-radius:9999px;cursor:pointer}
+.sch-up:hover{opacity:.85}
+.sch-card{border-top:3px solid var(--ink) !important}
+.sch-sec-tag{display:inline-block;font-size:10px;font-weight:700;color:var(--canvas);background:var(--ink);border-radius:9999px;padding:2px 8px;margin-right:6px;vertical-align:2px}
+.sch-tl{table-layout:fixed;min-width:640px}
+.sch-tl th{text-align:center}
+.sch-tl th:first-child{width:160px}.sch-tl th:last-child{width:84px}
+.sch-tl th.now,.sch-tl td.now{background:var(--surface)}
+.sch-tl td.sch-td{text-align:left;padding:4px;vertical-align:top}
+.sch-cell{cursor:pointer;border-radius:8px;padding:6px 8px;min-width:88px;transition:background .15s}
+.sch-cell:hover{background:var(--surface);box-shadow:inset 0 0 0 1px var(--hairline-strong)}
+.sch-q{font-weight:700;font-size:14px;letter-spacing:-0.01em;display:flex;align-items:center;gap:3px}
+.sch-q>span:first-child{font-size:10px;font-weight:500;color:var(--stone);margin-right:3px}
+.sch-seg{display:flex;gap:2px;height:5px;margin:4px 0 5px;border-radius:3px;overflow:hidden}
+.sch-seg i{display:block;height:100%}
+.sch-po{display:inline-block;font-size:10px;font-weight:600;color:var(--steel);border:1px solid var(--hairline);border-radius:6px;padding:0 5px;margin:0 3px 2px 0;white-space:nowrap}
+.sch-empty{display:block;text-align:center;color:var(--hairline-strong)}
+.sch-dot{display:inline-block;width:6px;height:6px;border-radius:50%}
+.sch-dot.ok{background:#16a34a}.sch-dot.pre{background:#eab308}.sch-dot.tbd{background:#a3a3a3}
+.sch-bdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.sch-link{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.sch-badge{display:inline-block;font-size:11px;font-weight:700;border-radius:9999px;padding:1px 8px}
+.sch-badge.ok{background:#dcfce7;color:#15803d}.sch-badge.pre{background:#fef9c3;color:#a16207}.sch-badge.tbd{background:var(--surface);color:var(--steel)}
+[data-theme="dark"] .sch-badge.ok{background:rgba(22,163,74,.18);color:#86efac}
+[data-theme="dark"] .sch-badge.pre{background:rgba(234,179,8,.16);color:#fde68a}
+.sch-search{font:inherit;font-size:12px;padding:6px 12px;border:1.5px solid var(--hairline-strong);border-radius:9999px;background:var(--card);color:var(--ink);width:200px}
+.sch-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:14px}
+.sch-cal-w{font-size:11px;font-weight:700;color:var(--steel);text-align:center;padding:4px 0}
+.sch-cal-d{min-height:84px;border:1px solid var(--hairline);border-radius:10px;padding:5px 6px;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.sch-cal-d.off{border:none}
+.sch-cal-d.has{cursor:pointer}
+.sch-cal-d.has:hover{border-color:var(--hairline-strong);background:var(--surface)}
+.sch-cal-d.today{box-shadow:inset 0 0 0 2px var(--ink)}
+.sch-cal-n{font-size:11px;font-weight:700;color:var(--steel)}
+.sch-chip{font-size:10.5px;font-weight:600;border-left:3px solid var(--bc);background:var(--surface);border-radius:4px;padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sch-chip.approx{border-left-style:dashed;opacity:.8}
+@media(max-width:768px){.sch-hero{padding:16px 18px}.sch-hero h2{font-size:18px}.sch-hero .sch-stat-v{font-size:16px}.sch-up{margin-left:0}.sch-cal-d{min-height:60px;padding:3px}.sch-chip{font-size:9px}.sch-search{width:150px}}
 .topbar-right{display:flex;align-items:center;gap:8px;position:relative;margin-left:auto;flex-shrink:0}
 .upload-btn{display:flex;align-items:center;gap:6px;padding:11px 22px;background:var(--ink);color:#fff;border:none;border-radius:9999px;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s;white-space:nowrap;letter-spacing:-0.005em}
 .upload-btn:hover{background:var(--charcoal)}
@@ -950,6 +1005,7 @@ body[data-db1-mode="weekly"] [data-period="monthly"]{display:none !important}
     <!-- <button class="nav-item" onclick="setTab('churn',this)">🔄 신규/이탈</button> -->
     <!-- <button class="nav-item" onclick="setTab('restock',this)">🔄 재입고 우선순위</button> -->
     <button class="nav-item" data-navkey="inbound" onclick="setTab('inbound',this)">📦 입고 현황</button>
+    <button class="nav-item" data-navkey="sched" onclick="setTab('sched',this)" title="오더 파일 기준 월별·브랜드별 입고 예정">🗓️ 입고 일정</button>
     <button class="nav-item" data-navkey="forecast" onclick="setTab('forecast',this)">🔮 오더 예측</button>
     <button class="nav-item nav-dojo" data-navkey="dojo" onclick="setTab('dojo',this)" title="매출처명에 도조가 포함된 매출만 보기">🥋 도조 매출</button>
   </nav>
@@ -1022,6 +1078,7 @@ body[data-db1-mode="weekly"] [data-period="monthly"]{display:none !important}
   <button class="nav-item more-sheet-item" id="nav-margin-more" data-navkey="margin" onclick="setTab('margin',this);closeMoreSheet()" style="display:none">💰 마진 분석</button>
   <button class="nav-item more-sheet-item" data-navkey="deadstock" onclick="setTab('deadstock',this);closeMoreSheet()">💀 데드스톡</button>
   <button class="nav-item more-sheet-item" data-navkey="inbound" onclick="setTab('inbound',this);closeMoreSheet()">📦 입고 현황</button>
+  <button class="nav-item more-sheet-item" data-navkey="sched" onclick="setTab('sched',this);closeMoreSheet()">🗓️ 입고 일정</button>
   <button class="nav-item more-sheet-item" data-navkey="forecast" onclick="setTab('forecast',this);closeMoreSheet()">🔮 오더 예측</button>
   <button class="nav-item more-sheet-item nav-dojo" data-navkey="dojo" onclick="setTab('dojo',this);closeMoreSheet()">🥋 도조 매출</button>
 </div>
@@ -2615,6 +2672,7 @@ function apply(){
   // 입고 현황·목표매출은 매출 데이터 없이도 독립 렌더링
   if(activeTab==='inbound'){renderInbound(f);return;}
   if(activeTab==='dojo'){renderDojo(f);return;}
+  if(activeTab==='sched'){renderSched(f);return;}
   if(activeTab==='forecast'){renderForecast();return;}
   if(activeTab==='goal'){renderGoalSales();return;}
 
@@ -7602,6 +7660,336 @@ let _dojoCsvRows=[];
 function filterDojoRows(inp){
   const q=(inp.value||'').trim().toLowerCase();
   inp.closest('.table-card')?.querySelectorAll('tr[data-dojo-prod]').forEach(tr=>{tr.style.display=!q||tr.dataset.dojoProd.includes(q)?'':'none';});
+}
+// ══ 🗓️ 입고 일정 (예정 입고) — 별도 업로드하는 오더/입고내역 파일(예: '27SS 입고내역') ══
+// 브랜드 시트(하루타/예루살렘 샌들/트레통/빅토리아)만 브라우저에서 읽고, 아래 필드만 저장 (원본 파일·기타 시트는 업로드하지 않음)
+// SCHED.items: {bi,season,po,style,name,color,qty,rp,y,m,d,part,st,src,raw}
+//   st: '확정'(ETA 있음) | '예상'(예상 입고일/월) | '미정'   part: 1=초 2=중 3=말
+let SCHED={items:[],file:'',at:'',sheets:[]};
+let _schSeason=null,_schSt='ALL',_schView='timeline',_schCalYm=null,_schRows=[],_schCsv=[];
+const SCH_IDB_KEY='sched';
+const SCH_PART={1:'초',2:'중',3:'말'};
+const SCH_PART_DAY={1:5,2:15,3:25};
+const SCH_BSHORT=['하루타','예루살렘','트레통','빅토리아'];
+const SCH_ST_CLS={'확정':'ok','예상':'pre','미정':'tbd'};
+
+function _schNorm(v){return String(v==null?'':v).replace(/\s+/g,' ').trim();}
+function _schNum(v){if(typeof v==='number')return v;const n=parseFloat(String(v==null?'':v).replace(/[^\d.\-]/g,''));return isFinite(n)?n:0;}
+function _schSeasonYear(s){const m=String(s||'').match(/(\d{2})/);return m?2000+parseInt(m[1]):null;}
+function _schIsFW(s){return /FW|AW|F\/W/i.test(String(s||''));}
+function _schSeasonKey(s){const y=_schSeasonYear(s);return y?y*10+(_schIsFW(s)?5:1):999999;}
+// 연도 없는 날짜(3월 초, 9/15)는 시즌 기준(SS=3월 중순, FW=9월 중순)에 가장 가까운 연도로 추정
+function _schPickYear(m,d,season){
+  const Y=_schSeasonYear(season);if(!Y)return new Date().getFullYear();
+  const anchor=new Date(Y,_schIsFW(season)?8:2,15).getTime();
+  let best=Y,bd=Infinity;[Y-1,Y,Y+1].forEach(y=>{const t=Math.abs(new Date(y,m-1,d||15).getTime()-anchor);if(t<bd){bd=t;best=y;}});
+  return best;
+}
+const _schPartOfDay=d=>d<=10?1:d<=20?2:3;
+function _schParseDate(v,season){
+  if(v==null||v==='')return null;
+  if(v instanceof Date&&!isNaN(v)){const t=new Date(v.getTime()+12*3600e3);return {y:t.getFullYear(),m:t.getMonth()+1,d:t.getDate(),part:_schPartOfDay(t.getDate())};}
+  if(typeof v==='number'){if(v>20000&&v<80000){const p=XLSX.SSF.parse_date_code(v);if(p)return {y:p.y,m:p.m,d:p.d,part:_schPartOfDay(p.d)};}return null;}
+  const s=_schNorm(v);if(!s)return null;
+  let mm;
+  if((mm=s.match(/(20\d{2})[-.\/](\d{1,2})[-.\/](\d{1,2})/))){const m=+mm[2],d=+mm[3];if(m>=1&&m<=12&&d>=1&&d<=31)return {y:+mm[1],m,d,part:_schPartOfDay(d)};}
+  if((mm=s.match(/(?:(20\d{2})\s*년\s*)?(\d{1,2})\s*월\s*(?:(\d{1,2})\s*일)?\s*(초|중|말|상|하)?/))){
+    const m=+mm[2];if(m<1||m>12)return null;
+    const d=mm[3]?+mm[3]:null;
+    const part=d?_schPartOfDay(d):({'초':1,'상':1,'중':2,'말':3,'하':3}[mm[4]]||null);
+    return {y:mm[1]?+mm[1]:_schPickYear(m,d,season),m,d,part};
+  }
+  if((mm=s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/))){
+    const m=+mm[1],d=+mm[2];if(m<1||m>12||d<1||d>31)return null;
+    let y=mm[3]?+mm[3]:null;if(y&&y<100)y+=2000;
+    return {y:y||_schPickYear(m,d,season),m,d,part:_schPartOfDay(d)};
+  }
+  return null;
+}
+const _SCH_SKIP_SHEET=/완료|원가|샘플|정보|RRP|계산|Summary|스케줄|계정|크레딧|시트/i;
+function _schSheetBrand(sn){if(_SCH_SKIP_SHEET.test(sn))return -1;return getBrandIdx(sn.replace(/\(.*?\)/g,'').trim());}
+function _schParseWB(wb){
+  const items=[],used=[];
+  wb.SheetNames.forEach(sn=>{
+    const bi=_schSheetBrand(sn);if(bi<0||!wb.Sheets[sn])return;
+    const a=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null});
+    let h=-1;for(let i=0;i<Math.min(a.length,40);i++){if((a[i]||[]).some(v=>/TOTAL\s*Q.?TY/i.test(_schNorm(v)))){h=i;break;}}
+    if(h<0)return;
+    const H=(a[h]||[]).map(_schNorm),S=(a[h+1]||[]).map(_schNorm);
+    const W=Math.max(H.length,S.length);
+    const find=(re,not)=>{for(let i=0;i<W;i++){const x=H[i]||'';if(re.test(x)&&!(not&&not.test(x)))return i;}return -1;};
+    const findAll=re=>{const r=[];for(let i=0;i<W;i++)if(re.test(H[i]||''))r.push(i);return r;};
+    const sub=t=>{for(let i=0;i<W;i++){if((H[i]||'').toUpperCase()===t)return i;}for(let i=0;i<W;i++){if((S[i]||'').toUpperCase()===t)return i;}return -1;};
+    const C={style:find(/^STYLE\s*NO/i),name:find(/PRODUCT NAME|STYLE NAME|DESCRIPTION/i),kname:find(/한글/),color:find(/^(COLOR|색상)$/i),
+      qty:find(/TOTAL\s*Q.?TY/i),rp:find(/R\.?\s*PRICE|^소비자가\s*\(\+VAT\)$/i,/합/),season:find(/^(SEASON|시즌)$/i),
+      po:find(/ORDER NO|PO 넘버/i),pm:find(/예상 입고월/),pd:findAll(/예상 입고일/),eta:sub('ETA'),combo:find(/ETD\s*\/\s*ETA/i)};
+    if(C.qty<0||(C.style<0&&C.name<0))return;
+    let n=0;
+    for(let i=h+1;i<a.length;i++){
+      const r=a[i]||[];const g=c=>c>=0?r[c]:null;
+      const qty=_schNum(g(C.qty));
+      const style=_schNorm(g(C.style)),name=_schNorm(g(C.name))||_schNorm(g(C.kname));
+      if(!(qty>0)||(!style&&!name))continue;
+      if(/INBOX|공박스/i.test(name+' '+style))continue;   // 포장재(인박스) 행 제외
+      const season=_schNorm(g(C.season)).replace(/\s+/g,'').toUpperCase();
+      // 입고 시점 우선순위: 확정 ETA > 예상 입고일 > 예상 입고월
+      let dt=null,st='미정',src='';
+      const cm=_schNorm(g(C.combo)).match(/ETA\s*([0-9][0-9\-\/.]+)/i);
+      for(const v of [g(C.eta),cm?cm[1]:null]){if(!dt){const p=_schParseDate(v,season);if(p){dt=p;st='확정';src='ETA';}}}
+      if(!dt){for(const c of C.pd){const p=_schParseDate(g(c),season);if(p){dt=p;st='예상';src='예상 입고일';break;}}}
+      if(!dt&&C.pm>=0){const p=_schParseDate(g(C.pm),season);if(p){dt=p;st='예상';src='예상 입고월';}}
+      const raw=dt?'':(_schNorm(g(C.pm))||C.pd.map(c=>_schNorm(g(c))).find(Boolean)||'');
+      items.push({bi,season:season||'-',po:_schNorm(g(C.po)),style,name,color:_schNorm(g(C.color)),qty:Math.round(qty),rp:Math.round(_schNum(g(C.rp))),
+        y:dt?dt.y:null,m:dt?dt.m:null,d:dt?dt.d:null,part:dt?dt.part:null,st,src,raw:raw.slice(0,40)});
+      n++;
+    }
+    if(n)used.push(sn.trim()+' '+n+'건');
+  });
+  return {items,used};
+}
+function schUpload(input){
+  const file=input.files&&input.files[0];input.value='';if(!file)return;
+  const rd=new FileReader();
+  rd.onload=e=>{try{
+    const buf=new Uint8Array(e.target.result);
+    const names=XLSX.read(buf,{type:'array',bookSheets:true}).SheetNames.filter(sn=>_schSheetBrand(sn)>=0);
+    if(!names.length){showToast('⚠️ 브랜드 시트(하루타 / 예루살렘 샌들 / 트레통 / 빅토리아)를 찾지 못했습니다');return;}
+    const wb=XLSX.read(buf,{type:'array',cellDates:true,sheets:names});
+    const {items,used}=_schParseWB(wb);
+    if(!items.length){showToast("⚠️ 입고 일정 데이터를 찾지 못했습니다. 브랜드 시트의 TOTAL Q'TY 헤더를 확인해주세요");return;}
+    SCHED={items,file:file.name,at:new Date().toISOString(),sheets:used};
+    _schSeason=null;_schCalYm=null;
+    _schSaveLocal();_schSaveServer();apply();
+    showToast('✅ 입고 일정 '+items.length+'건 반영 · '+used.join(', '));
+  }catch(err){console.error(err);showToast('❌ 입고 일정 파일을 읽지 못했습니다: '+err.message);}};
+  rd.readAsArrayBuffer(file);
+}
+function _schSaveLocal(){openIDB().then(db=>{const tx=db.transaction(IDB_STORE,'readwrite');tx.objectStore(IDB_STORE).put(SCHED,SCH_IDB_KEY);tx.oncomplete=()=>db.close();}).catch(e=>console.warn('입고 일정 IDB 저장 실패:',e));}
+function _schLoadLocal(){return openIDB().then(db=>new Promise(res=>{const tx=db.transaction(IDB_STORE,'readonly');const rq=tx.objectStore(IDB_STORE).get(SCH_IDB_KEY);rq.onsuccess=()=>{res(rq.result||null);db.close();};rq.onerror=()=>{res(null);db.close();};})).catch(()=>null);}
+function _schSaveServer(){
+  fetch('/api/data?key=sched',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(SCHED)})
+    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);})
+    .catch(e=>{console.warn('입고 일정 서버 저장 실패:',e);showToast('⚠️ 입고 일정 서버 저장 실패 — 이 기기에서만 보입니다');});
+}
+function _schAdopt(d){
+  if(!d||!Array.isArray(d.items))return false;
+  if(SCHED.at&&d.at&&d.at<=SCHED.at)return false;
+  SCHED=d;_schSeason=null;_schCalYm=null;
+  if(typeof activeTab!=='undefined'&&activeTab==='sched')apply();
+  return true;
+}
+document.addEventListener('DOMContentLoaded',function(){
+  _schLoadLocal().then(_schAdopt);
+  fetch('/api/data?key=sched',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(_schAdopt(d))_schSaveLocal();}).catch(()=>{});
+});
+
+// 날짜 헬퍼
+function _schYm(r){return r.y?r.y*100+r.m:null;}
+function _schDate(r){return r.y?new Date(r.y,r.m-1,r.d||SCH_PART_DAY[r.part]||15):null;}
+function _schWhen(r){if(!r.y)return r.raw?'미정 ('+r.raw+')':'미정';return `${String(r.y).slice(2)}.${r.m}월 `+(r.d?r.d+'일':(r.part?SCH_PART[r.part]+'순':''));}
+function _schDday(r){
+  const dt=_schDate(r);if(!dt)return '';
+  const t=new Date();t.setHours(0,0,0,0);
+  const diff=Math.round((dt-t)/864e5);
+  const approx=r.d?'':'≈';
+  return diff===0?'D-DAY':diff>0?`${approx}D-${diff}`:(r.st==='확정'?'도착일 지남':`${approx}D+${-diff}`);
+}
+function _schSetSeason(i){const ss=[...new Set((SCHED.items||[]).map(r=>r.season))].sort((a,b)=>_schSeasonKey(a)-_schSeasonKey(b));_schSeason=i<0?'ALL':(ss[i]||'ALL');_schCalYm=null;apply();}
+function _schSetSt(s){_schSt=s;apply();}
+function _schSetView(v){_schView=v;apply();}
+function _schCalMove(dir){
+  const yms=[...new Set(_schRows.map(_schYm).filter(Boolean))].sort((a,b)=>a-b);
+  if(!yms.length)return;
+  let i=yms.indexOf(_schCalYm);if(i<0)i=0;
+  i=Math.max(0,Math.min(yms.length-1,i+dir));_schCalYm=yms[i];apply();
+}
+function _schPop(event,title,list){
+  event.stopPropagation();
+  const tip=document.getElementById('sz-detail-tip');if(!tip)return;
+  const n0=v=>Math.round(v).toLocaleString('ko-KR');
+  const tq=list.reduce((s,r)=>s+r.qty,0),ta=list.reduce((s,r)=>s+r.qty*r.rp,0);
+  const sorted=list.slice().sort((a,b)=>((_schDate(a)||9e15)-(_schDate(b)||9e15))||a.bi-b.bi||String(a.po).localeCompare(String(b.po))||b.qty-a.qty);
+  const hd=t=>`<span style="font-size:10px;color:rgba(255,255,255,.45)">${t}</span>`;
+  tip.innerHTML=`<div style="width:min(520px,88vw)">`
+    +`<div style="font-size:12px;font-weight:700;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.12)">🗓️ ${escHtml(title)}</div>`
+    +`<div style="font-size:11px;color:rgba(255,255,255,.75);margin-bottom:8px">수량 <b style="color:#fff">${n0(tq)}족</b> · 소비자가 합계 <b style="color:#fff">${won(ta)}</b> · ${list.length}개 품목</div>`
+    +`<div style="max-height:340px;overflow:auto"><div style="display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:4px 10px;align-items:center">`
+    +hd('입고 시점')+hd('브랜드 · PO')+hd('상품 · 컬러')+`<span style="font-size:10px;color:rgba(255,255,255,.45);text-align:right">수량</span>`
+    +sorted.map(r=>`<span style="font-size:11px;color:${r.st==='확정'?'#86efac':r.st==='예상'?'#fde68a':'rgba(255,255,255,.5)'};white-space:nowrap">${escHtml(_schWhen(r))}</span>`
+      +`<span style="font-size:11px;white-space:nowrap"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${BCOLORS[r.bi]};margin-right:5px"></span>${SCH_BSHORT[r.bi]}${r.po?' · '+escHtml(r.po):''}</span>`
+      +`<span style="font-size:11px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r.style+' '+r.name+' '+r.color)}">${escHtml(r.name||r.style)} <span style="color:rgba(255,255,255,.55)">${escHtml(r.color)}</span></span>`
+      +`<span style="font-size:11px;color:#fff;font-weight:700;text-align:right">${n0(r.qty)}</span>`).join('')
+    +`</div></div><div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:6px">초록 = 확정(ETA) · 노랑 = 예상 · 회색 = 미정</div></div>`;
+  tip.style.display='block';tip.style.pointerEvents='auto';
+  const cx=event.clientX||(event.native&&event.native.clientX)||window.innerWidth/2,cy=event.clientY||(event.native&&event.native.clientY)||120;
+  const tw=tip.offsetWidth||360;
+  let lx=cx+14;if(lx+tw>window.innerWidth-10)lx=Math.max(4,cx-tw-14);
+  let ty=cy+10;if(ty+tip.offsetHeight>window.innerHeight-10)ty=Math.max(4,window.innerHeight-tip.offsetHeight-10);
+  tip.style.left=lx+'px';tip.style.top=ty+'px';
+}
+function _schCellPop(event,bi,ym){
+  const list=_schRows.filter(r=>(bi<0||r.bi===bi)&&(ym==='U'?!r.y:_schYm(r)===ym));
+  if(!list.length)return;
+  const ml=ym==='U'?'입고 시점 미정':`${Math.floor(ym/100)}년 ${ym%100}월`;
+  _schPop(event,(bi<0?'전체 브랜드':BNAMES[bi])+' · '+ml,list);
+}
+function _schDayPop(event,ym,day){
+  const list=_schRows.filter(r=>_schYm(r)===ym&&(r.d?r.d:SCH_PART_DAY[r.part]||15)===day);
+  if(!list.length)return;
+  _schPop(event,`${Math.floor(ym/100)}년 ${ym%100}월 ${day}일`+(list.some(r=>!r.d)?' (≈ 초·중·말순 추정 포함)':''),list);
+}
+function exportSchedCSV(){
+  if(_schCsv.length<2){showToast('⚠️ 내보낼 입고 일정이 없습니다');return;}
+  const csv='﻿'+_schCsv.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='입고일정_'+(_schSeason||'ALL')+'_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+function _schFilterTbl(q){
+  q=String(q||'').toLowerCase().trim();
+  document.querySelectorAll('#sch-detail tbody tr').forEach(tr=>{tr.style.display=!q||tr.dataset.k.includes(q)?'':'none';});
+}
+
+function renderSched(f){
+  destroyCharts();
+  const el=document.getElementById('content');
+  const esc=escHtml,n0=v=>Math.round(v).toLocaleString('ko-KR');
+  const upBtn=`<label class="sch-up" title="오더/입고내역 엑셀 (브랜드 시트만 읽음)">📤 입고 일정 파일 업로드<input type="file" accept=".xlsx,.xls,.xlsm" onchange="schUpload(this)" style="display:none"></label>`;
+  const all=SCHED.items||[];
+  const heroSub=all.length?`${esc(SCHED.file||'')} · ${SCHED.at?new Date(SCHED.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' 업로드':''}<br>${esc((SCHED.sheets||[]).join(' · '))}`:'오더/입고내역 엑셀을 업로드하면 월별·브랜드별 입고 예정이 표시됩니다';
+  if(!all.length){
+    el.innerHTML=`<div class="sch-hero"><div><h2>🗓️ 입고 일정</h2><div class="sch-hero-sub">${heroSub}</div></div></div>
+      <div class="sch-bar">${upBtn}</div>
+      <div class="empty"><div class="empty-icon">🗓️</div><div>입고 일정 데이터가 없습니다</div><div style="font-size:13px;color:var(--hint);margin-top:8px;line-height:1.7">'27SS 입고내역' 같은 오더 파일을 업로드하세요.<br>하루타 · 예루살렘 샌들 · 트레통 · 빅토리아 시트만 읽고, 상품·수량·입고일만 저장합니다.</div></div>`;
+    return;
+  }
+  const seasons=[...new Set(all.map(r=>r.season))].sort((a,b)=>_schSeasonKey(a)-_schSeasonKey(b));
+  if(_schSeason===null)_schSeason=seasons.includes('27SS')?'27SS':(seasons.filter(s=>s!=='-').pop()||'ALL');
+  if(_schSeason!=='ALL'&&!seasons.includes(_schSeason))_schSeason='ALL';
+  const bIdx=f.b==='ALL'?-1:parseInt(f.b);
+  const base=all.filter(r=>(_schSeason==='ALL'||r.season===_schSeason)&&(bIdx<0||r.bi===bIdx));
+  const rows=base.filter(r=>_schSt==='ALL'||r.st===_schSt);
+  _schRows=rows;
+  const stCnt={};base.forEach(r=>{stCnt[r.st]=(stCnt[r.st]||0)+r.qty;});
+  const seasonTabs=[['전체',-1,_schSeason==='ALL']].concat(seasons.map((s,i)=>[s==='-'?'시즌 없음':s,i,_schSeason===s]))
+    .map(([l,i,on])=>`<button type="button" class="sch-tab${on?' on':''}" onclick="_schSetSeason(${i})">${esc(l)}</button>`).join('');
+  const stTabs=[['ALL','전체'],['확정','확정(ETA)'],['예상','예상'],['미정','미정']]
+    .map(([k,l])=>`<button type="button" class="sch-tab sm${_schSt===k?' on':''}" onclick="_schSetSt('${k}')">${l}${k!=='ALL'&&stCnt[k]?` <span class="sch-tab-n">${n0(stCnt[k])}</span>`:''}</button>`).join('');
+  const bar=`<div class="sch-bar"><span class="sch-bar-l">시즌</span>${seasonTabs}<span class="sch-sep"></span><span class="sch-bar-l">상태</span>${stTabs}${upBtn}</div>`;
+  const brandNote=bIdx>=0?` · 브랜드 필터: ${BNAMES[bIdx]}`:'';
+  if(!rows.length){
+    el.innerHTML=`<div class="sch-hero"><div><h2>🗓️ 입고 일정</h2><div class="sch-hero-sub">${heroSub}</div></div></div>${bar}
+      <div class="empty"><div class="empty-icon">🔍</div>조건에 맞는 입고 일정이 없습니다${esc(brandNote)}</div>`;
+    return;
+  }
+  // KPI
+  const totQ=rows.reduce((s,r)=>s+r.qty,0),totA=rows.reduce((s,r)=>s+r.qty*r.rp,0);
+  const skus=new Set(rows.map(r=>r.bi+'|'+r.style+'|'+r.color)).size;
+  const today=new Date();today.setHours(0,0,0,0);
+  const upcoming=rows.filter(r=>{const d=_schDate(r);return d&&d>=today;}).sort((a,b)=>_schDate(a)-_schDate(b));
+  let nextTxt='-';
+  if(upcoming.length){const r0=upcoming[0],d0=_schDate(r0);const same=upcoming.filter(r=>+_schDate(r)===+d0);
+    nextTxt=`${r0.m}월 ${r0.d?r0.d+'일':SCH_PART[r0.part]+'순'} <span class="sch-hero-dd">${_schDday(r0)} · ${n0(same.reduce((s,r)=>s+r.qty,0))}족</span>`;}
+  // 월 축
+  const yms=[...new Set(rows.map(_schYm).filter(Boolean))].sort((a,b)=>a-b);
+  const moList=[];
+  if(yms.length){let y=Math.floor(yms[0]/100),m=yms[0]%100;const end=yms[yms.length-1];
+    while(y*100+m<=end&&moList.length<24){moList.push(y*100+m);m++;if(m>12){m=1;y++;}}}
+  const hasU=rows.some(r=>!r.y);
+  const brands=[0,1,2,3].filter(b=>rows.some(r=>r.bi===b));
+  const agg={};rows.forEach(r=>{const k=r.bi+'|'+(r.y?_schYm(r):'U');(agg[k]=agg[k]||{q:0,p:[0,0,0,0],po:new Set(),st:new Set()});agg[k].q+=r.qty;agg[k].p[r.part||0]+=r.qty;if(r.po)agg[k].po.add(r.po);agg[k].st.add(r.st);});
+  const curYm=today.getFullYear()*100+today.getMonth()+1;
+  const moLbl=ym=>`<div style="font-size:10px;color:var(--stone);font-weight:500">${Math.floor(ym/100)}</div>${ym%100}월`;
+  const cell=(bi,ym)=>{
+    const a=agg[bi+'|'+ym];if(!a)return `<td class="sch-td${ym===curYm?' now':''}"><span class="sch-empty">·</span></td>`;
+    const segs=a.p[1]+a.p[2]+a.p[3];
+    const seg=segs?`<div class="sch-seg" title="초순 ${n0(a.p[1])} · 중순 ${n0(a.p[2])} · 말순 ${n0(a.p[3])}">${[1,2,3].map(p=>`<i style="flex:${a.p[p]||0.0001};background:${a.p[p]?BCOLORS[bi]:'var(--hairline)'};opacity:${a.p[p]?1:.6}"></i>`).join('')}</div>`:'';
+    const pos=[...a.po];const poTxt=pos.slice(0,3).map(p=>`<span class="sch-po">${esc(p)}</span>`).join('')+(pos.length>3?`<span class="sch-po">+${pos.length-3}</span>`:'');
+    const stDot=['확정','예상','미정'].filter(s=>a.st.has(s)).map(s=>`<span class="sch-dot ${SCH_ST_CLS[s]}" title="${s}"></span>`).join('');
+    return `<td class="sch-td${ym===curYm?' now':''}"><div class="sch-cell" onclick="_schCellPop(event,${bi},${ym==='U'?"'U'":ym})"><div class="sch-q">${n0(a.q)}<span>족</span>${stDot}</div>${seg}<div>${poTxt}</div></div></td>`;
+  };
+  const colTot=ym=>rows.filter(r=>ym==='U'?!r.y:_schYm(r)===ym).reduce((s,r)=>s+r.qty,0);
+  const timeline=`<div class="chart-card sch-card" style="margin-bottom:16px">
+    <div class="chart-title"><span class="sch-sec-tag">TIMELINE</span>월간 · 브랜드별 입고 일정</div>
+    <div class="chart-sub">셀 = 해당 월 입고 수량 · 막대는 초/중/말순 분포 · 칩은 PO · <b>셀을 클릭하면 입고 상품</b>이 표시됩니다${esc(brandNote)}</div>
+    <div class="table-wrap" style="max-height:none;margin-top:14px"><table class="dojo-tbl sch-tl">
+      <thead><tr><th class="l">브랜드</th>${moList.map(ym=>`<th class="${ym===curYm?'now':''}">${moLbl(ym)}</th>`).join('')}${hasU?'<th>미정</th>':''}<th>합계</th></tr></thead>
+      <tbody>${brands.map(bi=>`<tr><td class="l" style="white-space:nowrap;font-weight:700"><span class="sch-bdot" style="background:${BCOLORS[bi]}"></span>${BNAMES[bi]}</td>${moList.map(ym=>cell(bi,ym)).join('')}${hasU?cell(bi,'U'):''}<td style="font-weight:700">${n0(rows.filter(r=>r.bi===bi).reduce((s,r)=>s+r.qty,0))}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td class="l">합계</td>${moList.map(ym=>{const t=colTot(ym);return `<td>${t?`<span class="sch-link" onclick="_schCellPop(event,-1,${ym})">${n0(t)}</span>`:'-'}</td>`;}).join('')}${hasU?`<td><span class="sch-link" onclick="_schCellPop(event,-1,'U')">${n0(colTot('U'))}</span></td>`:''}<td>${n0(totQ)}</td></tr></tfoot>
+    </table></div>
+    ${moList.length?'<div style="position:relative;height:240px;margin-top:18px"><canvas id="c-sch-mo"></canvas></div>':''}
+  </div>`;
+  // 캘린더
+  let calendar='';
+  if(_schView==='calendar'&&yms.length){
+    if(!yms.includes(_schCalYm)){const nx=yms.find(ym=>ym>=curYm);_schCalYm=nx||yms[0];}
+    const Y=Math.floor(_schCalYm/100),M=_schCalYm%100;
+    const first=new Date(Y,M-1,1).getDay(),days=new Date(Y,M,0).getDate();
+    const byDay={};rows.filter(r=>_schYm(r)===_schCalYm).forEach(r=>{const d=r.d||SCH_PART_DAY[r.part]||15;(byDay[d]=byDay[d]||[]).push(r);});
+    const cells=[];for(let i=0;i<first;i++)cells.push('<div class="sch-cal-d off"></div>');
+    for(let d=1;d<=days;d++){
+      const list=byDay[d]||[];
+      const isToday=Y===today.getFullYear()&&M===today.getMonth()+1&&d===today.getDate();
+      const grp={};list.forEach(r=>{const k=r.bi+'|'+(r.po||'')+'|'+(r.d?1:0);(grp[k]=grp[k]||{bi:r.bi,po:r.po,ex:!!r.d,q:0,st:r.st});grp[k].q+=r.qty;});
+      const chips=Object.values(grp).sort((a,b)=>a.bi-b.bi).map(g=>`<div class="sch-chip${g.ex?'':' approx'}" style="--bc:${BCOLORS[g.bi]}" title="${g.ex?'':'초·중·말순 추정 위치'}">${g.ex?'':'≈ '}${SCH_BSHORT[g.bi]}${g.po?' '+esc(g.po):''} · ${n0(g.q)}</div>`).join('');
+      cells.push(`<div class="sch-cal-d${list.length?' has':''}${isToday?' today':''}"${list.length?` onclick="_schDayPop(event,${_schCalYm},${d})"`:''}><div class="sch-cal-n">${d}</div>${chips}</div>`);
+    }
+    const i=yms.indexOf(_schCalYm);
+    calendar=`<div class="chart-card sch-card" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div><div class="chart-title"><span class="sch-sec-tag">CALENDAR</span>${Y}년 ${M}월 입고 캘린더</div>
+        <div class="chart-sub">날짜 확정 건은 해당 일자, <b>≈ 표시</b>는 '초·중·말순'만 있는 건(5일·15일·25일에 표시) · 날짜를 클릭하면 상품 목록</div></div>
+        <div style="display:flex;gap:6px"><button type="button" class="sch-tab sm" ${i<=0?'disabled':''} onclick="_schCalMove(-1)">◀ 이전</button><button type="button" class="sch-tab sm" ${i>=yms.length-1?'disabled':''} onclick="_schCalMove(1)">다음 ▶</button></div>
+      </div>
+      <div class="sch-cal">${['일','월','화','수','목','금','토'].map(w=>`<div class="sch-cal-w">${w}</div>`).join('')}${cells.join('')}</div>
+    </div>`;
+  }
+  // 상세 표
+  const sorted=rows.slice().sort((a,b)=>((_schDate(a)||9e15)-(_schDate(b)||9e15))||a.bi-b.bi||String(a.po).localeCompare(String(b.po))||String(a.style).localeCompare(String(b.style)));
+  _schCsv=[['입고 시점','구분','기준','브랜드','시즌','PO','스타일','상품명','컬러','수량','소비자가','소비자가 합계','D-day']]
+    .concat(sorted.map(r=>[_schWhen(r),r.st,r.src||'',BNAMES[r.bi],r.season,r.po,r.style,r.name,r.color,r.qty,r.rp,r.qty*r.rp,_schDday(r)]));
+  const detail=`<div class="table-card sch-card">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div><div class="chart-title"><span class="sch-sec-tag">LIST</span>입고 예정 상품 상세</div>
+      <div class="chart-sub">${n0(rows.length)}개 품목 · 입고 시점 순 · 확정 = 선적 ETA 기준(창고 입고는 통상 ETA 후 수일)</div></div>
+      <div style="display:flex;gap:8px;align-items:center"><input type="search" class="sch-search" placeholder="스타일·상품명·컬러·PO 검색" oninput="_schFilterTbl(this.value)"><button type="button" class="sch-tab sm" onclick="exportSchedCSV()">⬇ CSV</button></div>
+    </div>
+    <div class="table-wrap" style="margin-top:14px;max-height:620px"><table class="dojo-tbl" id="sch-detail">
+      <thead><tr><th class="l">입고 시점</th><th class="l">구분</th><th class="l">브랜드</th><th class="l">시즌</th><th class="l">PO</th><th class="l">스타일</th><th class="l">상품명</th><th class="l">컬러</th><th>수량</th><th>소비자가</th><th>소비자가 합계</th><th>D-day</th></tr></thead>
+      <tbody>${sorted.map(r=>{const dd=_schDday(r);return `<tr data-k="${esc((r.style+' '+r.name+' '+r.color+' '+r.po+' '+BNAMES[r.bi]).toLowerCase())}">
+        <td class="l" style="font-weight:600">${esc(_schWhen(r))}</td>
+        <td class="l"><span class="sch-badge ${SCH_ST_CLS[r.st]}" title="${esc(r.src||'')}">${r.st}</span></td>
+        <td class="l"><span class="sch-bdot" style="background:${BCOLORS[r.bi]}"></span>${SCH_BSHORT[r.bi]}</td>
+        <td class="l">${esc(r.season)}</td><td class="l">${esc(r.po||'-')}</td><td class="l">${esc(r.style||'-')}</td>
+        <td class="l wrap" style="min-width:160px">${esc(r.name||'-')}</td><td class="l">${esc(r.color||'-')}</td>
+        <td style="font-weight:700">${n0(r.qty)}</td><td>${r.rp?n0(r.rp):'-'}</td><td>${r.rp?n0(r.qty*r.rp):'-'}</td>
+        <td style="color:${dd.startsWith('D-')||dd==='D-DAY'?'var(--ink)':'var(--stone)'}">${dd||'-'}</td></tr>`;}).join('')}</tbody>
+      <tfoot><tr><td class="l">합계</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>${n0(totQ)}</td><td></td><td>${n0(totA)}</td><td></td></tr></tfoot>
+    </table></div>
+  </div>`;
+  const viewTabs=`<div class="sch-bar" style="margin-top:0"><span class="sch-bar-l">보기</span><button type="button" class="sch-tab sm${_schView==='timeline'?' on':''}" onclick="_schSetView('timeline')">📊 월간 타임라인</button><button type="button" class="sch-tab sm${_schView==='calendar'?' on':''}" onclick="_schSetView('calendar')">🗓️ 캘린더</button></div>`;
+  el.innerHTML=`<div class="sch-hero">
+    <div><h2>🗓️ 입고 일정</h2><div class="sch-hero-sub">${heroSub}</div></div>
+    <div class="sch-hero-stats">
+      <div><div class="sch-stat-l">입고 예정 수량</div><div class="sch-stat-v">${n0(totQ)}족</div></div>
+      <div><div class="sch-stat-l">소비자가 합계</div><div class="sch-stat-v">${won(totA)}</div></div>
+      <div><div class="sch-stat-l">스타일·컬러</div><div class="sch-stat-v">${n0(skus)}개</div></div>
+      <div><div class="sch-stat-l">다음 입고</div><div class="sch-stat-v">${nextTxt}</div></div>
+    </div></div>${bar}${viewTabs}${_schView==='calendar'?calendar:''}${timeline}${detail}`;
+  // 월별 스택 차트
+  const cv=document.getElementById('c-sch-mo');
+  if(cv&&typeof Chart!=='undefined'){
+    const dark=document.documentElement.getAttribute('data-theme')==='dark'||document.body.getAttribute('data-theme')==='dark';
+    const tc=dark?'#a3a3a3':'#737373',gc=dark?'rgba(255,255,255,.08)':'rgba(0,0,0,.06)';
+    charts.schMo=new Chart(cv,{type:'bar',
+      data:{labels:moList.map(ym=>`${String(Math.floor(ym/100)).slice(2)}.${ym%100}월`),
+        datasets:brands.map(bi=>({label:BNAMES[bi],data:moList.map(ym=>(agg[bi+'|'+ym]||{q:0}).q),backgroundColor:BCOLORS[bi]+'cc',borderColor:BCOLORS[bi],borderWidth:1,borderRadius:4,_bi:bi}))},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{position:'bottom',labels:{color:tc,boxWidth:10,font:{size:11}}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${n0(c.raw)}족`}}},
+        scales:{x:{stacked:true,ticks:{color:tc},grid:{display:false}},y:{stacked:true,ticks:{color:tc,callback:v=>n0(v)},grid:{color:gc}}},
+        onClick:(evt,els)=>{if(!els.length)return;const e=els[0];const ds=charts.schMo.data.datasets[e.datasetIndex];const ne=evt.native||evt;_schCellPop({stopPropagation(){},clientX:ne.clientX,clientY:ne.clientY},ds._bi,moList[e.index]);}}});
+  }
 }
 function exportDojoRecentCSV(){
   if(_dojoCsvRows.length<2){alert('내보낼 데이터가 없습니다.');return;}
