@@ -8130,8 +8130,8 @@ function renderSched(f){
       <div><div class="sch-stat-l">소비자가 합계</div><div class="sch-stat-v">${won(totA)}</div></div>
       <div><div class="sch-stat-l">다음 입고</div><div class="sch-stat-v">${nextTxt}</div></div>
     </div></div>`;
-  // 순서: 필터 → 월간·브랜드별 타임라인(맨 위) → 요약 → 캘린더(펼치기)
-  el.innerHTML=`${bar}${resBar}${timeline}${hero}${calBtn}${_schView==='calendar'?calendar:''}`;
+  // 순서: 검색 → 입고 일정 요약(배너) → 검색 결과 → 월간·브랜드별 타임라인 → 캘린더(펼치기)
+  el.innerHTML=`${bar}${hero}${resBar}${timeline}${calBtn}${_schView==='calendar'?calendar:''}`;
   _schRefocus();
   // 월별 스택 차트
   const cv=document.getElementById('c-sch-mo');
